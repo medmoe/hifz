@@ -28,6 +28,13 @@ export function withReviewed(p: Progress, key: string, now: number): Progress {
   return { ...p, [key]: { ...record, reviewedAt: now, interval, updatedAt: now } };
 }
 
+/** Ayat recited completely from memory: a review of those already memorized. */
+export const withRecited = (p: Progress, keys: string[], now: number): Progress =>
+  keys.reduce(
+    (q, key) => (q[key]?.memorized ? withReviewed(q, key, now) : withMemorized(q, key, true, now)),
+    p,
+  );
+
 const overdueDays = (r: AyahRecord, now: number) => (now - r.reviewedAt) / DAY - r.interval;
 
 export const isDue = (r: AyahRecord | undefined, now: number): boolean =>

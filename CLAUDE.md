@@ -6,8 +6,8 @@ Android and computers, and be shareable with others.
 
 Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
 gem dashboard, profiles, word highlighting, knock, and the microphone test page
-(`mic.html`), which went well on the user's iPhone. Next: build solo mode into
-the app (see below), then step 3.
+(`mic.html`), which went well on the user's iPhone. Solo mode is built on the
+branch `step-2e-solo-mode`, not yet tried by the user or merged. Then step 3.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
@@ -36,7 +36,7 @@ Android engines), `npm run dev` (this computer only).
   silent turn to recite alone.
 - An ayah is memorized when the user marks it ("I know it!") or recites it
   completely from memory in solo mode. Both can be undone.
-- Solo mode (agreed, not built yet): no reciter, the text is hidden, each word
+- Solo mode: no reciter, the text is hidden, each word
   appears as it is heard, and tiles colour as the user goes. An ayah is marked
   automatically only if its text was hidden and no word was missed. A missed
   word gets a gentle "try again", never a red mark. The voice stays on the
@@ -100,10 +100,15 @@ Android engines), `npm run dev` (this computer only).
 - Solo recitation: `src/solo/`. `npm run phone:mic` fetches TinyASR into
   `public/asr/` (not in Git), makes a home certificate in `certs/` (never
   commit) and serves https on port 5174. `follow.ts` compares words; opening
-  letters count when any of them is heard.
-- Solo mode in the app needs https, but browsers keep separate storage per
-  address: moving the phone from http://…:5173 to https://…:5174 would seem to
-  lose its progress. Offer a way to carry it over before switching.
+  letters count when any of them is heard. `recitation.ts` decides which ayat
+  are done; `SoloScreen.tsx` is the screen (`#solo`).
+- The recognizer corrects itself up to 5 s later (measured on three reciters)
+  and calls words final only after 20-30 s. So a complete ayah counts after 1 s,
+  but a word is called missed only after 6 s, or when the microphone stops.
+- Solo mode needs https, and browsers keep separate storage per address. On the
+  http address the solo screen therefore links to https://…:5174 with everyone's
+  progress in the part after # (`carry.ts`); the app there asks before taking
+  it. Both servers must be running for that.
 - Speech recognition trial (Dec 2026, studio recordings on a computer): Telegram's
   TinyASR Arabic (github.com/dkaraush/tinyasr, Apache 2.0, 31 MB, runs in the
   browser, live words) and `Rayen0/whisper-base-ar-quran-onnx` (76 MB, one clip

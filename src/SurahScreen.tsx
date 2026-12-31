@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import AyahText from "./AyahText";
-import Dialog from "./Dialog";
-import Gem from "./Gem";
+import Celebration, { Sparkles } from "./Celebration";
 import Icon from "./Icon";
 import Mosaic from "./Mosaic";
 import type { Player, PlayerState } from "./player";
@@ -30,6 +29,7 @@ interface Props {
   onSelect: (ayah: number | null) => void;
   onSettings: (part: Partial<Settings>) => void;
   onProgress: (next: Progress) => void;
+  onSolo: () => void;
   onHome: () => void;
 }
 
@@ -186,6 +186,15 @@ export default function SurahScreen(props: Props) {
           <span className="change">Change</span>
         </button>
 
+        <button className="session" onClick={props.onSolo}>
+          <Icon name="microphone" />
+          <span>
+            Recite from memory
+            <small>The text is hidden, and words appear as you say them</small>
+          </span>
+          <Icon name="right" />
+        </button>
+
         {due.length > 0 && (
           <section className="card" aria-label="Ayat to polish">
             <h2>
@@ -212,39 +221,9 @@ export default function SurahScreen(props: Props) {
         />
       )}
       {completed && (
-        <Dialog title="Masha'Allah!" className="celebration" onClose={() => setCompleted(false)}>
-          <div className="prize">
-            <Gem surah={surah} memorized={ayat} due={0} fullSize />
-            <Sparkles />
-          </div>
-          <p>
-            You memorized all of <strong>{name}</strong>. Its gem is yours!
-          </p>
-          <button className="big" onClick={props.onHome}>
-            See my treasure
-          </button>
-        </Dialog>
+        <Celebration surah={surah} onHome={props.onHome} onClose={() => setCompleted(false)} />
       )}
     </main>
-  );
-}
-
-function Sparkles() {
-  return (
-    <div className="sparkles" aria-hidden="true">
-      {Array.from({ length: 14 }, (_, i) => (
-        <i
-          key={i}
-          style={
-            {
-              "--angle": `${(i * 360) / 14}deg`,
-              "--reach": `${i % 2 ? 9 : 6.5}rem`,
-              "--delay": `${(i % 3) * 70}ms`,
-            } as React.CSSProperties
-          }
-        />
-      ))}
-    </div>
   );
 }
 

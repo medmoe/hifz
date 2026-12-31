@@ -721,6 +721,77 @@ legend {
   color: #b9b3d6;
 }
 .solo-word.missed {
-  background: #ffe3b8;
+  background: linear-gradient(transparent 42%, #ffe3b8 42% 84%, transparent 84%);
   border-radius: 10px;
+}
+.solo .top {
+  justify-content: flex-start;
+}
+.solo .card p {
+  margin-top: 0.75rem;
+}
+.big.link {
+  display: grid;
+  place-items: center;
+  margin-top: 1rem;
+  padding-block: 0.5rem;
+  border-radius: 16px;
+  text-align: center;
+  text-decoration: none;
+}
+/* The mosaic stays in view, so that tiles are seen to fill while reciting. */
+.solo-dome {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0 -1rem;
+  padding: max(0.25rem, env(safe-area-inset-top)) 1rem 0.25rem;
+  background: var(--sky);
+  border-radius: 0 0 24px 24px;
+}
+.solo-dome .mosaic {
+  height: 24vh;
+  margin: 0;
+}
+.solo-ayah + .solo-ayah {
+  margin-top: 1rem;
+}
+.solo-ayah > small {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.solo-ayah .quran {
+  min-height: 0;
+  margin-top: 0;
+}
+.solo-word.hidden-word {
+  letter-spacing: 0.1em;
+}
+.solo-bar {
+  z-index: 2;
+  flex-direction: column;
+  align-items: stretch;
+}
+.solo-bar .status {
+  flex: none;
+  max-width: none;
+  text-align: center;
+}
+.solo-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.player .solo-buttons button {
+  width: auto;
+  padding: 0.45rem 1.1rem;
+  border-radius: 16px;
+}
+.solo footer p + p {
+  margin-top: 0.5rem;
+}
+main.solo:has(.solo-bar) {
+  padding-bottom: calc(12rem + env(safe-area-inset-bottom));
 }

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { bringIn, readCarried } from "./carry";
+import CarryScreen from "./CarryScreen";
 import PlayerBar from "./PlayerBar";
 import { Player } from "./player";
 import {
@@ -13,19 +15,29 @@ import {
   type Profiles,
 } from "./profiles";
 import ProfilesScreen from "./ProfilesScreen";
-import { dueBySurah, loadProgress, saveProgress, type Progress } from "./progress";
+import {
+  ayahKey,
+  dueBySurah,
+  loadProgress,
+  saveProgress,
+  withRecited,
+  type Progress,
+} from "./progress";
 import { DEFAULTS, lastAyah, tidy, type Settings } from "./session";
+import { createListener } from "./solo/listener";
+import SoloScreen from "./solo/SoloScreen";
 import SurahScreen from "./SurahScreen";
 import Treasure from "./Treasure";
 
 const player = new Player(DEFAULTS);
 
 /** The address decides the screen, so the back button and swipe work. */
-type Screen = "" | "surah" | "people";
+type Screen = "" | "surah" | "solo" | "people";
+const SCREENS: string[] = ["surah", "solo", "people"] satisfies Screen[];
 
 function readScreen(): Screen {
   const hash = location.hash.slice(1);
-  return hash === "surah" || hash === "people" ? hash : "";
+  return SCREENS.includes(hash) ? (hash as Screen) : "";
 }
 
 function useScreen() {
@@ -53,6 +65,8 @@ export default function App() {
   const [personId, setPersonId] = useState(() => currentPerson(profiles));
   const { screen, go, replace } = useScreen();
   const person = profiles.list.find((p) => p.id === personId);
+  const [carried, setCarried] = useState(() => readCarried(location.hash));
+  const [carryFailed, setCarryFailed] = useState(false);
 
   function update(next: Profiles) {
     setProfiles(next);
@@ -65,6 +79,27 @@ export default function App() {
     rememberPerson(id);
   }
 
+  if (carried) {
+    const leave = () => {
+      setCarried(null);
+      // Also takes the progress out of the address and the browser history.
+      history.replaceState(null, "", location.pathname);
+    };
+    return (
+      <CarryScreen
+        carried={carried}
+        failed={carryFailed}
+        onAccept={() => {
+          if (!bringIn(carried)) return setCarryFailed(true);
+          const next = loadProfiles();
+          setProfiles(next);
+          choose(currentPerson(next));
+          leave();
+        }}
+        onDecline={leave}
+      />
+    );
+  }
   if (!person || screen === "people") {
     return (
       <ProfilesScreen
@@ -124,6 +159,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
   const settingsAt = settingsKey(profile.id);
   const [settings, setSettings] = useState(() => loadSettings(settingsAt));
   const [progress, setProgress] = useState(() => loadProgress(progressAt));
+  const latestProgress = useRef(progress); // also right between two renderings
   const [saved, setSaved] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
   const [now, refreshNow] = useNow();
@@ -135,10 +171,15 @@ function Personal({ profile, screen, go }: PersonalProps) {
 
   // Another tab may have changed the progress.
   useEffect(() => {
-    const onStorage = () => setProgress(loadProgress(progressAt));
+    const onStorage = () => setProgress((latestProgress.current = loadProgress(progressAt)));
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [progressAt]);
+
+  // The microphone must not hear the reciter.
+  useEffect(() => {
+    if (screen === "solo") player.pause();
+  }, [screen]);
 
   const inRange = (ayah: number) => ayah >= settings.first && ayah <= lastAyah(settings);
   const playing = playback.status === "playing" ? playback.segment?.step.ayah : undefined;
@@ -179,6 +220,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
   }
 
   function changeProgress(next: Progress) {
+    latestProgress.current = next;
     setProgress(next);
     refreshNow();
     setSaved(saveProgress(progressAt, next));
@@ -198,7 +240,20 @@ function Personal({ profile, screen, go }: PersonalProps) {
           Private browsing or full storage can cause this.
         </p>
       )}
-      {screen === "surah" ? (
+      {screen === "solo" ? (
+        <SoloScreen
+          settings={settings}
+          progress={progress}
+          now={now}
+          createListener={createListener}
+          onRecited={(ayat) => {
+            const keys = ayat.map((ayah) => ayahKey(settings.surah, ayah));
+            changeProgress(withRecited(latestProgress.current, keys, Date.now()));
+          }}
+          onBack={() => go("surah")}
+          onHome={() => go("")}
+        />
+      ) : screen === "surah" ? (
         <SurahScreen
           settings={settings}
           progress={progress}
@@ -210,6 +265,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
           onSelect={select}
           onSettings={changeSettings}
           onProgress={changeProgress}
+          onSolo={() => go("solo")}
           onHome={() => go("")}
         />
       ) : (
@@ -229,7 +285,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
           onProfiles={() => go("people")}
         />
       )}
-      {(screen === "surah" || busy) && (
+      {(screen === "surah" || (busy && screen !== "solo")) && (
         <PlayerBar player={player} state={playback} onStart={startSelected} />
       )}
     </>

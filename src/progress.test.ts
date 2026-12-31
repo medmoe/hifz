@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dueBySurah, fade, isDue, withMemorized, withReviewed } from "./progress";
+import { dueBySurah, fade, isDue, withMemorized, withRecited, withReviewed } from "./progress";
 
 const DAY = 86_400_000;
 const start = withMemorized({}, "2:5", true, 0);
@@ -39,4 +39,15 @@ test("due ayat are grouped by surah in order", () => {
   p = withMemorized(p, "1:3", true, 0);
   p = withMemorized(p, "1:1", true, 5 * DAY);
   expect([...dueBySurah(p, 8 * DAY)]).toEqual([[1, [3]], [2, [5, 10]]]);
+});
+
+test("reciting from memory memorizes new ayat and reviews the others", () => {
+  const p = withRecited(start, ["2:5", "2:6"], 8 * DAY);
+  expect(p["2:5"]).toMatchObject({ memorized: true, reviewedAt: 8 * DAY, interval: 14 });
+  expect(p["2:6"]).toMatchObject({ memorized: true, reviewedAt: 8 * DAY, interval: 7 });
+});
+
+test("reciting an ayah marked by mistake and undone memorizes it again", () => {
+  const undone = withMemorized(start, "2:5", false, DAY);
+  expect(withRecited(undone, ["2:5"], 2 * DAY)["2:5"].memorized).toBe(true);
 });

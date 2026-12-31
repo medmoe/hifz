@@ -8,9 +8,10 @@ const PATHS = {
   right: "M9 5l7 7-7 7",
   close: "M6 6l12 12M18 6L6 18",
   repeat: "M4 11V9a3 3 0 013-3h12M16 3l3 3-3 3M20 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3",
+  microphone: "M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3",
 };
 
-const LINES = new Set<string>(["left", "right", "close", "repeat"]);
+const LINES = new Set<string>(["left", "right", "close", "repeat", "microphone"]);
 
 export default function Icon({ name }: { name: keyof typeof PATHS }) {
   return (

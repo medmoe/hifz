@@ -20,6 +20,7 @@ test("Uthmani and everyday spelling are the same word", () => {
     ["ءَامَنُوا۟", "آمنوا"],
     ["مِهَـٰدًا", "مهادا؟"],
     ["لَّهُۥ", "له"],
+    ["عَمَّ", "عما"], // short for عن ما, and heard in full
   ]) {
     expect([uthmani, sameWord(uthmani, everyday)]).toEqual([uthmani, true]);
   }

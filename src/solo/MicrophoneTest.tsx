@@ -5,18 +5,12 @@ import { SURAHS } from "../surahs";
 import { isWord } from "../timings";
 import { follow } from "./follow";
 import type { CreateListener, Listener } from "./listener";
+import { microphoneProblem } from "./problem";
 
 const CHOICES = [112, 1, 108, 103, 113, 114, 110];
 const AFTER_LAST_WORD_MS = 1500;
 
 type Phase = "loading" | "ready" | "reciting" | "finishing" | "done";
-
-function microphoneProblem(e: unknown): string {
-  if (e instanceof DOMException && e.name === "NotAllowedError") {
-    return "The microphone is not allowed. Allow it for this page, then try again.";
-  }
-  return `The microphone could not be used: ${e instanceof Error ? e.message : String(e)}`;
-}
 
 export default function MicrophoneTest({ createListener }: { createListener: CreateListener }) {
   const listener = useRef<Listener | null>(null);

@@ -63,6 +63,11 @@ export const createListener: CreateListener = (handlers) => {
         const microphone = (stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
         }));
+        // Permission can take a while, and the page may have been left meanwhile.
+        if (context !== audio) {
+          microphone.getTracks().forEach((track) => track.stop());
+          throw new Error("The recitation was stopped.");
+        }
         await audio.audioWorklet.addModule(`${import.meta.env.BASE_URL}microphone-worklet.js`);
         await audio.resume();
         const resampler = new Resampler(audio.sampleRate, RATE);
