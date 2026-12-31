@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
   webServer: {
-    command: "npx vite build --outDir dist-e2e --logLevel error && npx vite preview --outDir dist-e2e --port 4173 --strictPort",
+    command: "npx vite build --outDir dist-e2e --logLevel error && npx vite preview --outDir dist-e2e --port 4173 --strictPort --bypass-lock",
     url: "http://localhost:4173",
   },
   projects: [
