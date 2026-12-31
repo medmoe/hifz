@@ -6,7 +6,9 @@ Android and computers, and be shareable with others.
 
 Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
 gem dashboard, profiles, word highlighting, knock, the microphone test page
-(`mic.html`) and solo mode, which works on the user's iPhone. Next: step 3.
+(`mic.html`) and solo mode, which works on the user's iPhone. Step 5 was done
+early: the app is live at https://hifz.fixidz.com. Next: step 3. Keep that
+address: progress is stored per address.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
@@ -69,7 +71,7 @@ Android engines), `npm run dev` (this computer only).
 - IndexedDB and a service worker for offline use
 - Supabase for sync, row-level security, sign-in by emailed code (links can
   open Safari instead of the installed app)
-- GitHub Pages hosting, on a subdomain of the user's own domain (chosen over
+- GitHub Pages hosting at https://hifz.fixidz.com (chosen over
   Cloudflare Pages, whose 25 MiB file limit the speech model exceeds); Capacitor
   only if the PWA audio is not reliable
 
