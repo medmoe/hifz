@@ -5,9 +5,8 @@ mosaic, one tile per ayah, as the surah is memorized. Must work on iPhone,
 Android and computers, and be shareable with others.
 
 Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
-gem dashboard, profiles, word highlighting, knock, and the microphone test page
-(`mic.html`), which went well on the user's iPhone. Solo mode is built on the
-branch `step-2e-solo-mode`, not yet tried by the user or merged. Then step 3.
+gem dashboard, profiles, word highlighting, knock, the microphone test page
+(`mic.html`) and solo mode, which works on the user's iPhone. Next: step 3.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
