@@ -3,8 +3,7 @@ name: Deploy
 
 on:
   push:
-    # The step branch publishes too, so it can be tried before it is merged.
-    branches: [main, step-5-hosting]
+    branches: [main]
 
 permissions:
   contents: read
