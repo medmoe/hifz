@@ -101,6 +101,9 @@ Android engines), `npm run dev` (this computer only).
   `public/asr/` (not in Git), makes a home certificate in `certs/` (never
   commit) and serves https on port 5174. `follow.ts` compares words; opening
   letters count when any of them is heard.
+- Solo mode in the app needs https, but browsers keep separate storage per
+  address: moving the phone from http://…:5173 to https://…:5174 would seem to
+  lose its progress. Offer a way to carry it over before switching.
 - Speech recognition trial (Dec 2026, studio recordings on a computer): Telegram's
   TinyASR Arabic (github.com/dkaraush/tinyasr, Apache 2.0, 31 MB, runs in the
   browser, live words) and `Rayen0/whisper-base-ar-quran-onnx` (76 MB, one clip
