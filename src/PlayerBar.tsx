@@ -18,7 +18,7 @@ function statusLine({ status, segment, passes, error }: PlayerState): [string, s
 interface Props {
   player: Player;
   state: PlayerState;
-  onStart: () => void;
+  onStart: () => boolean; // true if it has already started the recitation
 }
 
 export default function PlayerBar({ player, state, onStart }: Props) {
@@ -38,8 +38,7 @@ export default function PlayerBar({ player, state, onStart }: Props) {
         className="play"
         aria-label={status === "playing" ? "Pause" : status === "loading" ? "Stop loading" : "Play"}
         onClick={() => {
-          // Starting shows the ayah being recited; pausing keeps the view.
-          if (status !== "playing") onStart();
+          if (status !== "playing" && status !== "loading" && onStart()) return;
           player.toggle();
         }}
       >

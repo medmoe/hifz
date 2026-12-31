@@ -12,7 +12,7 @@ import {
 } from "./profiles";
 import ProfilesScreen from "./ProfilesScreen";
 import { dueBySurah, loadProgress, saveProgress, type Progress } from "./progress";
-import { DEFAULTS, tidy, type Settings } from "./session";
+import { DEFAULTS, lastAyah, tidy, type Settings } from "./session";
 import SurahScreen from "./SurahScreen";
 import Treasure from "./Treasure";
 
@@ -128,6 +128,33 @@ function Personal({ profile, screen, go }: PersonalProps) {
     return () => window.removeEventListener("storage", onStorage);
   }, [progressAt]);
 
+  const inRange = (ayah: number) => ayah >= settings.first && ayah <= lastAyah(settings);
+  const playing = playback.status === "playing" ? playback.segment?.step.ayah : undefined;
+
+  // Once the recitation has arrived at the chosen ayah, follow it again.
+  useEffect(() => {
+    if (playing !== undefined && playing === selected) setSelected(null);
+  }, [playing, selected]);
+
+  /** Choosing an ayah takes the reciter along. Outside the range he stops. */
+  function select(ayah: number | null) {
+    setSelected(ayah);
+    if (ayah === null || (playback.status !== "playing" && playback.status !== "loading")) return;
+    if (inRange(ayah)) player.playAyah(ayah);
+    else player.pause();
+  }
+
+  /** Play begins at the ayah on screen, if it is part of the session. */
+  function startSelected(): boolean {
+    const ayah = screen === "surah" ? selected : null;
+    if (ayah !== null && inRange(ayah)) {
+      player.playAyah(ayah);
+      return true;
+    }
+    setSelected(null);
+    return false;
+  }
+
   function changeSettings(part: Partial<Settings>) {
     const next = tidy({ ...settings, ...part });
     if (["surah", "first", "count", "cumulative"].some((k) => k in part)) setSelected(null);
@@ -168,7 +195,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
           player={player}
           playback={playback}
           selected={selected}
-          onSelect={setSelected}
+          onSelect={select}
           onSettings={changeSettings}
           onProgress={changeProgress}
           onHome={() => go("")}
@@ -191,7 +218,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
         />
       )}
       {(screen === "surah" || busy) && (
-        <PlayerBar player={player} state={playback} onStart={() => setSelected(null)} />
+        <PlayerBar player={player} state={playback} onStart={startSelected} />
       )}
     </>
   );

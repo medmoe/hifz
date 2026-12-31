@@ -77,6 +77,21 @@ export function previousStep(s: Settings, at: Step): Step | null {
   return null;
 }
 
+/** The first step of an ayah of the range, in the pass being played. In
+ * cumulative mode an ayah that has not come up yet starts its own stage. */
+export function stepForAyah(ayah: number, at: Step): Step {
+  return ayah > at.end ? { end: ayah, pass: 1, ayah, rep: 1 } : { ...at, ayah, rep: 1 };
+}
+
+/** The ayah before or after this one, skipping its repetitions. */
+export function neighbour(s: Settings, at: Step, direction: 1 | -1): Step | null {
+  return direction > 0
+    ? nextStep(s, { ...at, rep: s.each })
+    : withFirstRep(previousStep(s, { ...at, rep: 1 }));
+}
+
+const withFirstRep = (step: Step | null) => step && { ...step, rep: 1 };
+
 export const sameStep = (a: Step, b: Step) =>
   a.end === b.end && a.pass === b.pass && a.ayah === b.ayah && a.rep === b.rep;
 

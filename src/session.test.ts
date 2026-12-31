@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { ayatAhead } from "./player";
-import { firstStep, husaryGain, nextStep, previousStep, tidy, type Settings, type Step } from "./session";
+import { firstStep, husaryGain, neighbour, nextStep, previousStep, stepForAyah, tidy, type Settings, type Step } from "./session";
 
 const make = (part: Partial<Settings>) => tidy({ surah: 2, first: 1, count: 2, repeats: 2, ...part, each: part.each ?? 1 });
 
@@ -39,4 +39,15 @@ test("downloads ahead stay in the range and wrap around", () => {
   const s = make({ first: 3, count: 4 });
   expect(ayatAhead(s, { end: 6, pass: 1, ayah: 5, rep: 1 })).toEqual([5, 6, 3, 4]);
   expect(ayatAhead(make({ count: 286 }), firstStep(make({ count: 286 })))).toHaveLength(20);
+});
+
+test("moving to another ayah skips repetitions and keeps the pass", () => {
+  const s = make({ count: 3, each: 4 });
+  const at = { end: 3, pass: 2, ayah: 2, rep: 3 };
+  expect(neighbour(s, at, -1)).toEqual({ end: 3, pass: 2, ayah: 1, rep: 1 });
+  expect(neighbour(s, at, 1)).toEqual({ end: 3, pass: 2, ayah: 3, rep: 1 });
+  expect(stepForAyah(1, at)).toEqual({ end: 3, pass: 2, ayah: 1, rep: 1 });
+  expect(neighbour(s, firstStep(s), -1)).toBeNull();
+  const growing = make({ count: 3, cumulative: true });
+  expect(stepForAyah(3, firstStep(growing))).toEqual({ end: 3, pass: 1, ayah: 3, rep: 1 });
 });

@@ -4,10 +4,11 @@ import { Clips } from "./clips";
 import {
   firstStep,
   lastAyah,
+  neighbour,
   nextStep,
-  previousStep,
   samePass,
   sameStep,
+  stepForAyah,
   type Settings,
   type Step,
 } from "./session";
@@ -131,10 +132,23 @@ export class Player {
   jump(direction: 1 | -1) {
     const now = this.state.segment?.step;
     if (!now || !this.track) return;
-    const move = direction > 0 ? nextStep : previousStep;
-    const target = move(this.settings, now) ?? (direction < 0 ? now : null);
-    if (!target) return;
-    const inTrack = this.track.segments.find((s) => sameStep(s.step, target));
+    const target = neighbour(this.settings, now, direction) ?? (direction < 0 ? now : null);
+    if (target) this.goTo({ ...target });
+  }
+
+  /** Recites this ayah of the range now, going on from there. */
+  playAyah(ayah: number) {
+    const now = this.track && this.state.segment?.step;
+    this.goTo(stepForAyah(ayah, now || firstStep(this.settings)));
+  }
+
+  pause() {
+    if (this.state.status === "loading") this.stop();
+    else this.audio.pause();
+  }
+
+  private goTo(target: Step) {
+    const inTrack = this.track?.segments.find((s) => sameStep(s.step, target));
     if (inTrack) {
       this.audio.currentTime = inTrack.start;
       this.follow();

@@ -41,8 +41,26 @@ export function clipUrl(voice: Voice, surah: number, ayah: number): string {
   return `https://everyayah.com/data/${FOLDERS[voice]}/${pad(surah)}${pad(ayah)}.mp3`;
 }
 
-/** A little longer than Abdul Basit takes. */
-const turnLength = (part: Part) => Math.round(part.abdulBasit.length * 1.2) + SAMPLE_RATE;
+/** A little longer than Abdul Basit takes, after the knock. */
+const turnLength = (part: Part) => Math.round(part.abdulBasit.length * 1.2) + (1 + KNOCK_SECONDS) * SAMPLE_RATE;
+
+const KNOCK_SECONDS = 0.6;
+
+/** Two soft knocks on wood: "your turn". */
+export const knock = (): Int16Array => {
+  const samples = new Int16Array(KNOCK_SECONDS * SAMPLE_RATE);
+  for (const [start, strength] of [[0, 1], [0.24, 0.8]]) {
+    const from = start * SAMPLE_RATE;
+    for (let i = 0; from + i < samples.length; i++) {
+      const t = i / SAMPLE_RATE;
+      const attack = Math.min(1, t / 0.002);
+      const body = Math.sin(2 * Math.PI * 330 * t) * Math.exp(-t * 38);
+      const top = 0.5 * Math.sin(2 * Math.PI * 870 * t) * Math.exp(-t * 75);
+      samples[from + i] += (body + top) * attack * strength * 13000;
+    }
+  }
+  return samples;
+};
 
 export function partLength(part: Part, settings: Settings): number {
   const turn = settings.silentTurn ? turnLength(part) : 0;
@@ -56,6 +74,7 @@ export function buildTrack(parts: Part[], settings: Settings): Track {
   // WAV is little-endian, as is every device this runs on.
   const out = new Int16Array(wav, 44);
   const segments: Segment[] = [];
+  const signal = knock();
   let at = 0;
   for (const part of parts) {
     const { step } = part;
@@ -66,10 +85,12 @@ export function buildTrack(parts: Part[], settings: Settings): Track {
     const gain = husaryGain(step.pass, settings.repeats);
     segments.push({ step, kind: "husary", gain, start: at / SAMPLE_RATE });
     for (let i = 0; i < part.husary.length; i++) out[at + i] = part.husary[i] * gain;
+    if (!gain) out.set(signal.subarray(0, part.husary.length), at);
     at += part.husary.length;
 
     if (settings.silentTurn) {
       segments.push({ step, kind: "turn", gain: 0, start: at / SAMPLE_RATE });
+      if (gain) out.set(signal, at); // otherwise the turn has already begun
       at += turnLength(part);
     }
   }

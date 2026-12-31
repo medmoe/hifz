@@ -6,9 +6,11 @@ Android and computers, and be shareable with others.
 
 Status: step 1 done. On the user's iPhone both audio tests passed with the
 screen locked, so the app plays one joined track per pass. Step 2 done and
-merged: the user tried it and it works. Now, on branch
-`step-2b-treasure`: kid-friendly look, gem dashboard, profiles and word
-highlighting. Built; merge it once the user has tried it. Then step 3.
+merged: the user tried it and it works. Step 2b (kid-friendly
+look, gem dashboard, profiles, word highlighting) is merged. Branch
+`step-2c-turn-and-back`: knock before the user's turn, and the reciter follows
+the ayah arrows; merge once tried. Under discussion: solo recitation with
+speech recognition.
 
 Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check).
@@ -32,6 +34,8 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 - Several people can share a device, each with their own progress. With more
   than one, the app asks who is memorizing when it opens.
 - The word being recited is highlighted, except while Al-Husary is silent.
+- Two soft knocks tell the user it is their turn to recite alone.
+- Choosing another ayah takes the reciter along; outside the range he stops.
 - Celebrations are visual only: no sounds over the recitation. No streaks,
   points, leaderboards or cartoon figures.
 - Progress syncs between devices. Usable without an account; sign-in is only
