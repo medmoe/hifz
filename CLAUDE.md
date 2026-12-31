@@ -79,6 +79,13 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
   a link to tanzil.net.
 - `reference/` (not in Git) has the Python drafts. `hifz.py` has the session
   plan, mosaic geometry, colours and ayah counts to port.
+- Speech recognition trial (Dec 2026, studio recordings on a computer): Telegram's
+  TinyASR Arabic (github.com/dkaraush/tinyasr, Apache 2.0, 31 MB, runs in the
+  browser, live words) and `Rayen0/whisper-base-ar-quran-onnx` (76 MB, one clip
+  at a time) both heard short ayat almost perfectly and noticed 8 of 8 removed
+  words. Untested: children, phone microphone, iPhone speed (TinyASR ran at
+  0.4-1.2x real time here on one thread). Neither checks tajweed or harakat.
+  The microphone needs HTTPS.
 
 ## Git
 - One branch per build step, merged to `main` after the user has tried it.
