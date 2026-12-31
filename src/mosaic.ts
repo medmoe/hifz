@@ -5,7 +5,7 @@ export type Rgb = [number, number, number];
 export type Tile = [Point, Point, Point, Point]; // inner, right, outer, left
 
 export const SIZE = 400; // radius; the centre is at 0,0
-export const EMPTY: Rgb = [30, 38, 64];
+export const EMPTY: Rgb = [70, 84, 156];
 
 /** Tiles per ring, rings, and leftovers, which become finials on the rim. */
 export function layout(count: number): [number, number, number] {

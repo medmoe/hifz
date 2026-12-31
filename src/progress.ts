@@ -1,5 +1,4 @@
 // Which ayat are memorized, and when each was last reviewed.
-const KEY = "hifz.progress";
 const DAY = 24 * 60 * 60 * 1000;
 const INTERVALS = [7, 14, 30]; // days
 
@@ -54,18 +53,21 @@ export function dueBySurah(p: Progress, now: number): Map<number, number[]> {
   return result;
 }
 
-export function loadProgress(): Progress {
+export const countMemorized = (p: Progress, surah: number): number =>
+  Object.entries(p).filter(([key, r]) => r.memorized && key.startsWith(`${surah}:`)).length;
+
+export function loadProgress(storageKey: string): Progress {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Progress;
+    return JSON.parse(localStorage.getItem(storageKey) ?? "{}") as Progress;
   } catch {
     return {};
   }
 }
 
 /** False if the browser refused to store it. */
-export function saveProgress(p: Progress): boolean {
+export function saveProgress(storageKey: string, p: Progress): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(p));
+    localStorage.setItem(storageKey, JSON.stringify(p));
     return true;
   } catch {
     return false;

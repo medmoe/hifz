@@ -6,8 +6,9 @@ Android and computers, and be shareable with others.
 
 Status: step 1 done. On the user's iPhone both audio tests passed with the
 screen locked, so the app plays one joined track per pass. Step 2 done and
-merged: the user tried it and it works. Under discussion: a kid-friendlier look
-and a dashboard with one gem per surah.
+merged: the user tried it and it works. Now, on branch
+`step-2b-treasure`: kid-friendly look, gem dashboard, profiles and word
+highlighting. Built; merge it once the user has tried it. Then step 3.
 
 Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check).
@@ -24,6 +25,15 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
   > gold; centre star turns gold when the surah is complete.
 - Review: a tile starts to fade after 7 days unreviewed. "Reviewed" restores it
   and lengthens the interval (7, 14, 30 days). Never fades completely.
+- For children and adults, in one cheerful design. Large friendly controls;
+  the Quran text itself stays calm: plain page, no decoration.
+- Dashboard "My treasure": one gem per surah, bigger for longer surahs, filling
+  with colour, dusty when review is due, in a gold setting when complete.
+- Several people can share a device, each with their own progress. With more
+  than one, the app asks who is memorizing when it opens.
+- The word being recited is highlighted, except while Al-Husary is silent.
+- Celebrations are visual only: no sounds over the recitation. No streaks,
+  points, leaderboards or cartoon figures.
 - Progress syncs between devices. Usable without an account; sign-in is only
   for sync.
 
@@ -55,8 +65,12 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
   track is prepared while the current one plays.
 - Each clip is levelled to a common loudness: which voice is louder varies by
   surah.
-- Progress and settings are in localStorage (`hifz.progress`, `hifz.settings`);
+- localStorage: `hifz.profiles`, and per person `hifz.progress.<id>` and
+  `hifz.settings.<id>`;
   undone ayat keep a record with a timestamp, for sync in step 4.
+- Word timings: quran-align (CC BY 4.0, credit Colin Fair), converted by
+  `scripts/build_timings.py` into `public/timings/`. A few ayat are only partly
+  timed in the source; those words are not highlighted.
 - Text: Tanzil Uthmani, bundled verbatim, with its copyright notice, credit and
   a link to tanzil.net.
 - `reference/` (not in Git) has the Python drafts. `hifz.py` has the session

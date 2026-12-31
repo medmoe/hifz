@@ -80,6 +80,19 @@ export class Player {
 
   getState = () => this.state;
 
+  /** What is sounding right now, more precisely than the state's updates. */
+  position(): { segment: Segment; ms: number } | null {
+    const now = this.audio.currentTime;
+    const segment = this.track?.segments.findLast((s) => s.start <= now);
+    return segment ? { segment, ms: (now - segment.start) * 1000 } : null;
+  }
+
+  /** Stops, for example because someone else is going to use the app. */
+  reset(settings: Settings) {
+    this.settings = settings;
+    this.stop();
+  }
+
   /** A new range starts over; other changes apply from the next pass. */
   update(settings: Settings) {
     const old = this.settings;
@@ -232,9 +245,7 @@ export class Player {
   }
 
   private follow() {
-    if (!this.track) return;
-    const now = this.audio.currentTime;
-    const segment = this.track.segments.findLast((s) => s.start <= now);
+    const segment = this.position()?.segment;
     if (segment && segment !== this.state.segment) this.set({ segment });
   }
 
