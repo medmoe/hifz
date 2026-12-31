@@ -91,3 +91,13 @@ test("every surah opens with its text", async ({ page }) => {
     await expect(page.locator(".quran p").last()).toHaveText(/\S/);
   }
 });
+
+test("the treasure is grouped by juz and fits the width of the screen", async ({ page }) => {
+  await given(page, alone({}));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /^Juz/ })).toHaveCount(28);
+  await expect(page.getByRole("heading", { name: /Juz 4-5 ?0 of 1 gem$/ })).toBeVisible();
+  // Phones widen the whole page when anything sticks out.
+  const width = await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth));
+  expect(width).toBe(page.viewportSize()!.width);
+});

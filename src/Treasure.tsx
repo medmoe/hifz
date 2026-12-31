@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import Gem, { Avatar } from "./Gem";
-import { COLLECTIONS } from "./gems";
+import { JUZ } from "./gems";
 import Icon from "./Icon";
 import type { Profile } from "./profiles";
 import type { Progress } from "./progress";
@@ -87,31 +87,33 @@ export default function Treasure(props: Props) {
         </section>
       )}
 
-      {COLLECTIONS.map(({ title, surahs }) => (
-        <section key={title}>
-          <h2>
-            {title}
-            <small>
-              {surahs.filter(isComplete).length} of {surahs.length} gems
-            </small>
-          </h2>
-          <ul className="gems">
-            {surahs.map((surah) => {
-              const count = memorized.get(surah) ?? 0;
-              const { name, ayat } = SURAHS[surah - 1];
-              return (
-                <li key={surah}>
-                  <button onClick={() => props.onOpen(surah)}>
-                    <Gem surah={surah} memorized={count} due={due.get(surah)?.length ?? 0} />
-                    <strong>{name}</strong>
-                    <small>{count >= ayat ? "Complete" : `${count} of ${ayat}`}</small>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <div className="juz-list">
+        {JUZ.map(({ title, surahs }) => (
+          <section key={title} className={surahs.length > 4 ? "wide" : undefined}>
+            <h2>
+              {title}
+              <small>
+                {surahs.filter(isComplete).length} of {plural(surahs.length, "gem", "gems")}
+              </small>
+            </h2>
+            <ul className="gems">
+              {surahs.map((surah) => {
+                const count = memorized.get(surah) ?? 0;
+                const { name, ayat } = SURAHS[surah - 1];
+                return (
+                  <li key={surah}>
+                    <button onClick={() => props.onOpen(surah)}>
+                      <Gem surah={surah} memorized={count} due={due.get(surah)?.length ?? 0} />
+                      <strong>{name}</strong>
+                      <small>{count >= ayat ? "Complete" : `${count} of ${ayat}`}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       <footer>
         Quran text: <a href="https://tanzil.net">Tanzil Project</a> (Uthmani 1.1,{" "}

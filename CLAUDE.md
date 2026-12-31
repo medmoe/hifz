@@ -47,7 +47,9 @@ Android engines), `npm run dev` (this computer only).
   and lengthens the interval (7, 14, 30 days). Never fades completely.
 - For children and adults, in one cheerful design. Large friendly controls;
   the Quran text itself stays calm: plain page, no decoration.
-- Dashboard "My treasure": one gem per surah, bigger for longer surahs, filling
+- Dashboard "My treasure": gems grouped by the juz in which the surah begins,
+  juz 30 first. Every surah has a gem shape of its own (`cuts.ts`), bigger and
+  richer for longer surahs: more facets, a second colour, gold beads. Gems fill
   with colour, dusty when review is due, in a gold setting when complete.
 - Several people can share a device, each with their own progress. With more
   than one, the app asks who is memorizing when it opens, not after a reload.

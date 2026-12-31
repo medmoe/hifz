@@ -260,6 +260,35 @@ button:disabled {
   max-width: 7rem;
   margin: 0 auto;
 }
+/* Juz with only a few surahs share a row. */
+.juz-list {
+  --gem: 5.8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem 0.5rem;
+  margin-top: 1.75rem;
+}
+.juz-list .wide {
+  width: 100%;
+}
+.juz-list section:not(.wide) .gems {
+  display: flex;
+  flex-wrap: wrap;
+}
+.juz-list section:not(.wide) li {
+  width: var(--gem);
+}
+.grand-2,
+.grand-3 {
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 226 150 / 0.22), transparent);
+}
+.grand-3 {
+  background: radial-gradient(closest-side, rgb(255 226 150 / 0.45) 40%, transparent);
+}
+.bead {
+  fill: var(--gold);
+}
 .setting {
   fill: var(--gold);
   stroke: var(--gold);
@@ -704,6 +733,9 @@ legend {
   }
   .gems {
     grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  }
+  .juz-list {
+    --gem: 8.5rem;
   }
 }
 

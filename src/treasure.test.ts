@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, test, vi } from "vitest";
-import { COLLECTIONS, gemScale, litFacets, paintGem } from "./gems";
+import { cutOf, gemScale, grandeur, JUZ, litFacets, paintGem } from "./gems";
+import type { Point } from "./mosaic";
 import { addProfile, currentPerson, loadProfiles, progressKey, removeProfile } from "./profiles";
 import { parseText, splitBasmala } from "./quran";
 import { SURAHS } from "./surahs";
@@ -16,8 +17,68 @@ beforeEach(() => {
 });
 
 test("every surah is in the treasure once", () => {
-  const all = COLLECTIONS.flatMap((c) => c.surahs).sort((a, b) => a - b);
+  const all = JUZ.flatMap((j) => j.surahs).sort((a, b) => a - b);
   expect(all).toEqual(SURAHS.map((_, i) => i + 1));
+});
+
+test("gems are grouped by the juz in which the surah begins, the last juz first", () => {
+  expect(JUZ[0]).toMatchObject({ title: "Juz 30 (Amma)", surahs: { 0: 114, 36: 78, length: 37 } });
+  expect(JUZ[1]).toMatchObject({ title: "Juz 29 (Tabarak)", surahs: { 0: 77, 10: 67, length: 11 } });
+  const surahsOf = (title: string) => JUZ.find((j) => j.title === title)?.surahs;
+  expect(surahsOf("Juz 26")).toEqual([51, 50, 49, 48, 47, 46]);
+  expect(surahsOf("Juz 22")).toEqual([36, 35, 34]);
+  expect(surahsOf("Juz 14")).toEqual([16, 15]);
+  // No surah begins in juz 2 or 5: Al-Baqara and An-Nisaa go on through them.
+  expect(surahsOf("Juz 4-5")).toEqual([4]);
+  expect(JUZ.at(-1)).toEqual({ title: "Juz 1-2", surahs: [2, 1] });
+});
+
+/** How far the outline is from the centre, all the way round. */
+function silhouette(outline: Point[]): number[] {
+  return Array.from({ length: 180 }, (_, k) => {
+    const [dx, dy] = [Math.sin((k * Math.PI) / 90), -Math.cos((k * Math.PI) / 90)];
+    let far = 0;
+    outline.forEach(([ax, ay], i) => {
+      const [bx, by] = outline[(i + 1) % outline.length];
+      const [ex, ey] = [bx - ax, by - ay];
+      const across = dx * ey - dy * ex;
+      if (Math.abs(across) < 1e-9) return;
+      const along = (ax * ey - ay * ex) / across;
+      const on = (ax * dy - ay * dx) / across;
+      if (along > 0 && on >= -1e-6 && on <= 1 + 1e-6) far = Math.max(far, along);
+    });
+    return far;
+  });
+}
+
+test("every surah has a gem shape of its own", () => {
+  const shapes = SURAHS.map((_, i) => silhouette(cutOf(i + 1).outline));
+  const alike: string[] = [];
+  shapes.forEach((a, i) => {
+    expect(Math.min(...a), `surah ${i + 1} has a gap`).toBeGreaterThan(0.2);
+    expect(Math.max(...a), `surah ${i + 1} is too big`).toBeLessThan(1.05);
+    for (let j = 0; j < i; j++) {
+      const difference = Math.max(...a.map((r, k) => Math.abs(r - shapes[j][k])));
+      if (difference < 0.08) alike.push(`${j + 1} and ${i + 1}`);
+    }
+  });
+  expect(alike).toEqual([]);
+});
+
+test("the more ayat a surah has, the richer its gem", () => {
+  const byLength = SURAHS.map((s, i) => ({ surah: i + 1, ayat: s.ayat })).sort((a, b) => a.ayat - b.ayat);
+  const average = (part: typeof byLength) =>
+    part.reduce((sum, { surah }) => sum + paintGem(surah, 0, 0).length, 0) / part.length;
+  const [short, middle, long, longest] = [0, 38, 76, 104].map((from, i) =>
+    average(byLength.slice(from, [38, 76, 104, 114][i])),
+  );
+  expect(middle).toBeGreaterThan(short * 1.3);
+  expect(long).toBeGreaterThan(middle * 1.3);
+  expect(longest).toBeGreaterThan(long * 1.2);
+  byLength.forEach(({ surah }, i) => {
+    if (i) expect(grandeur(surah)).toBeGreaterThanOrEqual(grandeur(byLength[i - 1].surah));
+  });
+  expect([grandeur(108), grandeur(2)]).toEqual([0, 3]);
 });
 
 test("a gem shows the first ayah, and is full only when complete", () => {
