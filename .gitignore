@@ -9,3 +9,6 @@ reference/
 *.mp3
 test-results/
 playwright-report/
+dist-mic/
+certs/
+public/asr/

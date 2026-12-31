@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "e2e": "playwright test",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "phone:mic": "node scripts/fetch_asr.mjs && scripts/make_cert.sh && vite build --outDir dist-mic && HIFZ_HTTPS=1 vite preview --outDir dist-mic --host --port 5174 --strictPort --bypass-lock"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^6.0.2",

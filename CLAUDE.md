@@ -7,10 +7,10 @@ Android and computers, and be shareable with others.
 Status: step 1 done. On the user's iPhone both audio tests passed with the
 screen locked, so the app plays one joined track per pass. Step 2 done and
 merged: the user tried it and it works. Step 2b (kid-friendly
-look, gem dashboard, profiles, word highlighting) is merged. Branch
-`step-2c-turn-and-back`: knock before the user's turn, and the reciter follows
-the ayah arrows; merge once tried. Under discussion: solo recitation with
-speech recognition.
+look, gem dashboard, profiles, word highlighting) is merged. Step 2c (knock,
+reciter follows the arrows, reload fix) is merged. Now, on branch
+`step-2d-microphone-test`: `mic.html`, a test page for solo recitation with
+live voice recognition. Next: the user's result on the iPhone, with a child.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
@@ -90,6 +90,10 @@ Android engines), `npm run dev` (this computer only).
   a link to tanzil.net.
 - `reference/` (not in Git) has the Python drafts. `hifz.py` has the session
   plan, mosaic geometry, colours and ayah counts to port.
+- Solo recitation: `src/solo/`. `npm run phone:mic` fetches TinyASR into
+  `public/asr/` (not in Git), makes a home certificate in `certs/` (never
+  commit) and serves https on port 5174. `follow.ts` compares words; opening
+  letters count when any of them is heard.
 - Speech recognition trial (Dec 2026, studio recordings on a computer): Telegram's
   TinyASR Arabic (github.com/dkaraush/tinyasr, Apache 2.0, 31 MB, runs in the
   browser, live words) and `Rayen0/whisper-base-ar-quran-onnx` (76 MB, one clip
