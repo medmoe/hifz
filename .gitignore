@@ -1,8 +1,11 @@
 node_modules/
 dist/
+dist-e2e/
 .env
 .env.*
 !.env.example
 # Local only: old Python drafts and recitation audio
 reference/
 *.mp3
+test-results/
+playwright-report/

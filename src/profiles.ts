@@ -7,7 +7,6 @@ export interface Profile {
 
 export interface Profiles {
   list: Profile[]; // never empty
-  current: string;
 }
 
 const KEY = "hifz.profiles";
@@ -21,15 +20,12 @@ const newId = () =>
 export function loadProfiles(): Profiles {
   try {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? "null") as Profiles | null;
-    if (stored?.list?.length) {
-      const known = stored.list.some((p) => p.id === stored.current);
-      return known ? stored : { ...stored, current: stored.list[0].id };
-    }
+    if (stored?.list?.length) return { list: stored.list };
   } catch {
     // Unreadable or storage blocked: start with a fresh profile.
   }
   const first: Profile = { id: newId(), name: "Me", color: 0 };
-  const profiles = { list: [first], current: first.id };
+  const profiles = { list: [first] };
   if (saveProfiles(profiles)) adoptOldData(first.id);
   return profiles;
 }
@@ -56,15 +52,36 @@ export function saveProfiles(profiles: Profiles): boolean {
   }
 }
 
-export const addProfile = (p: Profiles, name: string, color: number): Profiles => {
-  const profile = { id: newId(), name, color };
-  return { list: [...p.list, profile], current: profile.id };
-};
+export const addProfile = (p: Profiles, name: string, color: number): Profiles => ({
+  list: [...p.list, { id: newId(), name, color }],
+});
 
 export function removeProfile(p: Profiles, id: string): Profiles {
   const list = p.list.filter((profile) => profile.id !== id);
-  if (!list.length) return p;
-  return { list, current: p.current === id ? list[0].id : p.current };
+  return list.length ? { list } : p;
+}
+
+const PERSON = "hifz.person";
+
+/** Who is using the app, or null if that has to be asked. Kept for as long as
+ * the tab lives, because phones reload pages in the background at any time. */
+export function currentPerson({ list }: Profiles): string | null {
+  if (list.length === 1) return list[0].id;
+  try {
+    const id = sessionStorage.getItem(PERSON);
+    return list.some((p) => p.id === id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberPerson(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(PERSON, id);
+    else sessionStorage.removeItem(PERSON);
+  } catch {
+    // The app will ask again after a reload.
+  }
 }
 
 export function forgetData(id: string) {

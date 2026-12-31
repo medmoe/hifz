@@ -59,9 +59,8 @@ export default function ProfilesScreen({ profiles, onChange, onRemove, onChoose,
           onSave={(name, color) => {
             onChange(
               editing === "new"
-                ? { ...addProfile(profiles, name, color), current: profiles.current }
+                ? addProfile(profiles, name, color)
                 : {
-                    ...profiles,
                     list: profiles.list.map((p) => (p === editing ? { ...p, name, color } : p)),
                   },
             );

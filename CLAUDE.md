@@ -12,8 +12,19 @@ look, gem dashboard, profiles, word highlighting) is merged. Branch
 the ayah arrows; merge once tried. Under discussion: solo recitation with
 speech recognition.
 
-Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
-`npm run build` (includes the type check).
+Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
+`npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
+Android engines), `npm run dev` (this computer only).
+
+## Testing
+- Test first (the user asked for TDD): write a failing test for each bug or
+  feature, see it fail, then make it pass. Run unit and e2e tests before
+  handing over.
+- `src/*.test.ts(x)`: Vitest and Testing Library. `e2e/`: Playwright against the
+  built app, with a tone in place of the recitations.
+- Never serve the development server to the user's phone: it reloads the page
+  whenever code changes. Rebuild with `npm run phone` once tests pass.
+- WebKit needs system libraries: `sudo npx playwright install-deps webkit`.
 
 ## Agreed requirements
 - On screen, the user picks surah, first ayah, number of ayat, repeats of the
@@ -32,7 +43,7 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 - Dashboard "My treasure": one gem per surah, bigger for longer surahs, filling
   with colour, dusty when review is due, in a gold setting when complete.
 - Several people can share a device, each with their own progress. With more
-  than one, the app asks who is memorizing when it opens.
+  than one, the app asks who is memorizing when it opens, not after a reload.
 - The word being recited is highlighted, except while Al-Husary is silent.
 - Two soft knocks tell the user it is their turn to recite alone.
 - Choosing another ayah takes the reciter along; outside the range he stops.

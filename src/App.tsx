@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import PlayerBar from "./PlayerBar";
 import { Player } from "./player";
 import {
+  currentPerson,
   forgetData,
   loadProfiles,
   progressKey,
+  rememberPerson,
   saveProfiles,
   settingsKey,
   type Profile,
@@ -21,60 +23,70 @@ const player = new Player(DEFAULTS);
 /** The address decides the screen, so the back button and swipe work. */
 type Screen = "" | "surah" | "people";
 
-function useScreen(): [Screen, (screen: Screen) => void] {
-  const read = () => {
-    const hash = location.hash.slice(1);
-    return hash === "surah" || hash === "people" ? hash : "";
-  };
-  const [screen, setScreen] = useState<Screen>(read);
+function readScreen(): Screen {
+  const hash = location.hash.slice(1);
+  return hash === "surah" || hash === "people" ? hash : "";
+}
+
+function useScreen() {
+  const [screen, setScreen] = useState<Screen>(readScreen);
   useEffect(() => {
     const onHash = () => {
-      setScreen(read());
+      setScreen(readScreen());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  return [screen, (next) => void (location.hash = next)];
+  return {
+    screen,
+    go: (next: Screen) => void (location.hash = next),
+    /** Like go, but the back button skips the screen being left. */
+    replace: (next: Screen) => location.replace(`#${next}`),
+  };
 }
 
 export default function App() {
   const [profiles, setProfiles] = useState(loadProfiles);
-  // On a shared device, ask first, so nobody adds to someone else's treasure.
-  const [chosen, setChosen] = useState(profiles.list.length === 1);
-  const [screen, go] = useScreen();
-  const profile = profiles.list.find((p) => p.id === profiles.current)!;
+  // Null until someone is chosen. On a shared device the app asks first, so
+  // nobody adds to someone else's treasure.
+  const [personId, setPersonId] = useState(() => currentPerson(profiles));
+  const { screen, go, replace } = useScreen();
+  const person = profiles.list.find((p) => p.id === personId);
 
   function update(next: Profiles) {
     setProfiles(next);
     saveProfiles(next);
   }
 
-  if (!chosen || screen === "people") {
+  function choose(id: string | null) {
+    if (id !== personId) player.reset(DEFAULTS);
+    setPersonId(id);
+    rememberPerson(id);
+  }
+
+  if (!person || screen === "people") {
     return (
       <ProfilesScreen
         profiles={profiles}
         onChange={update}
         onRemove={(next, removed) => {
-          if (removed === profiles.current) {
-            player.reset(DEFAULTS);
-            setChosen(next.list.length === 1);
-            go("");
-          }
           update(next);
           forgetData(removed);
+          if (removed !== personId) return;
+          choose(next.list.length === 1 ? next.list[0].id : null);
+          replace("");
         }}
         onChoose={(id) => {
-          if (id !== profiles.current) player.reset(DEFAULTS);
-          update({ ...profiles, current: id });
-          setChosen(true);
-          go("");
+          choose(id);
+          // When asked on opening, go on to the screen that was opened.
+          if (screen === "people") replace("");
         }}
-        onBack={chosen ? () => go("") : undefined}
+        onBack={person ? () => replace("") : undefined}
       />
     );
   }
-  return <Personal key={profile.id} profile={profile} screen={screen} go={go} />;
+  return <Personal key={person.id} profile={person} screen={screen} go={go} />;
 }
 
 function loadSettings(key: string): Settings {

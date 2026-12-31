@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, test, vi } from "vitest";
 import { COLLECTIONS, gemScale, litFacets, paintGem } from "./gems";
-import { addProfile, loadProfiles, progressKey, removeProfile } from "./profiles";
+import { addProfile, currentPerson, loadProfiles, progressKey, removeProfile } from "./profiles";
 import { parseText, splitBasmala } from "./quran";
 import { SURAHS } from "./surahs";
 import { isWord, wordsAt, type Timings } from "./timings";
@@ -29,20 +29,22 @@ test("a gem shows the first ayah, and is full only when complete", () => {
 
 test("progress from before profiles goes to the first person", () => {
   localStorage.setItem("hifz.progress", '{"112:1":{"memorized":true}}');
-  const { list, current } = loadProfiles();
+  const profiles = loadProfiles();
+  const { list } = profiles;
+  const current = currentPerson(profiles)!;
   expect(list).toHaveLength(1);
   expect(localStorage.getItem(progressKey(current))).toContain("112:1");
   expect(localStorage.getItem("hifz.progress")).toBeNull();
-  expect(loadProfiles().current).toBe(current);
+  expect(loadProfiles()).toEqual(profiles);
 });
 
 test("people can be added and removed, but not the last one", () => {
   const one = loadProfiles();
   const two = addProfile(one, "Maryam", 3);
   expect(two.list.map((p) => p.name)).toEqual(["Me", "Maryam"]);
-  const left = removeProfile(two, two.current);
-  expect(left.current).toBe(one.current);
-  expect(removeProfile(left, left.current)).toBe(left);
+  const left = removeProfile(two, two.list[1].id);
+  expect(left).toEqual(one);
+  expect(removeProfile(left, left.list[0].id)).toBe(left);
 });
 
 test("finding the word being recited", () => {
