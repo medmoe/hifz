@@ -23,7 +23,7 @@ import {
   withRecited,
   type Progress,
 } from "./progress";
-import { DEFAULTS, lastAyah, tidy, type Settings } from "./session";
+import { DEFAULTS, lastAyah, tidy, wholeSurah, type Settings } from "./session";
 import { createListener } from "./solo/listener";
 import SoloScreen from "./solo/SoloScreen";
 import SurahScreen from "./SurahScreen";
@@ -227,7 +227,7 @@ function Personal({ profile, screen, go }: PersonalProps) {
   }
 
   function open(surah: number) {
-    if (surah !== settings.surah) changeSettings({ surah, first: 1, count: 5 });
+    if (surah !== settings.surah) changeSettings(wholeSurah(surah));
     go("surah");
   }
 

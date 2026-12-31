@@ -15,7 +15,7 @@ import {
 } from "./progress";
 import { loadText, type QuranText } from "./quran";
 import SessionDialog from "./SessionDialog";
-import { lastAyah, type Settings } from "./session";
+import { lastAyah, wholeSurah, type Settings } from "./session";
 import { SURAHS } from "./surahs";
 
 interface Props {
@@ -76,7 +76,7 @@ export default function SurahScreen(props: Props) {
           <select
             aria-label="Surah"
             value={surah}
-            onChange={(e) => onSettings({ surah: Number(e.target.value), first: 1, count: 5 })}
+            onChange={(e) => onSettings(wholeSurah(Number(e.target.value)))}
           >
             {SURAHS.map((s, i) => (
               <option key={i} value={i + 1}>

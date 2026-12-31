@@ -181,9 +181,20 @@ test("reciting the whole surah is congratulated with sound, then the dashboard o
   finish(ALL);
   expect(dialog()).toBeVisible();
   expect(congratulations.play).toHaveBeenCalledOnce();
-  wait(CONGRATULATIONS_SECONDS - 0.5);
+  wait(CONGRATULATIONS_SECONDS + 1); // a slow phone may start it late
   expect(onHome).not.toHaveBeenCalled();
-  wait(2);
+  const [ended] = vi.mocked(congratulations.play).mock.calls[0];
+  act(() => ended());
+  expect(onHome).toHaveBeenCalledOnce();
+});
+
+test("the dashboard also opens when the phone does not play the melody", async () => {
+  await open(4);
+  await start();
+  vi.useFakeTimers();
+  hear(ALL);
+  finish(ALL);
+  wait(CONGRATULATIONS_SECONDS + 5);
   expect(onHome).toHaveBeenCalledOnce();
 });
 

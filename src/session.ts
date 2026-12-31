@@ -42,16 +42,20 @@ export function tidy(raw: Partial<Settings>): Settings {
   const surah = whole(raw.surah, 1, 114, DEFAULTS.surah);
   const ayat = SURAHS[surah - 1].ayat;
   const first = whole(raw.first, 1, ayat, 1);
+  const rest = ayat - first + 1;
   return {
     surah,
     first,
-    count: whole(raw.count, 1, ayat - first + 1, Math.min(5, ayat - first + 1)),
+    count: whole(raw.count, 1, rest, rest),
     repeats: whole(raw.repeats, 1, MAX_REPEATS, DEFAULTS.repeats),
     each: whole(raw.each, 1, MAX_REPEATS, DEFAULTS.each),
     cumulative: raw.cumulative === true,
     silentTurn: raw.silentTurn === true,
   };
 }
+
+/** Choosing a surah selects all of it. */
+export const wholeSurah = (surah: number) => ({ surah, first: 1, count: SURAHS[surah - 1].ayat });
 
 export const lastAyah = (s: Settings) => s.first + s.count - 1;
 

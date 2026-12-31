@@ -105,6 +105,24 @@ test("reciting the whole surah plays a sound, then opens the dashboard by itself
   expect(Math.max(...ended)).toBeGreaterThan(3); // the melody, played to its end
 });
 
+test("choosing a surah selects all its ayat, and even the longest can be recited", async ({ page }) => {
+  await fakeRecognizer(page);
+  await given(page, alone({ count: 2 }));
+  await page.goto("/#surah");
+  await page.getByRole("combobox").selectOption("2");
+  await page.getByRole("button", { name: /Recite from memory/ }).click();
+  await expect(page.getByRole("heading", { name: /ayat 1 to 286/ })).toBeVisible();
+  await page.getByRole("button", { name: "Start reciting" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await say(page, "الم ذلك الكتاب لا ريب فيه هدى للمتقين");
+  await expect(page.getByRole("img", { name: /2 of 286 ayat/ })).toBeVisible();
+  // The dashboard opens a surah in the same way.
+  await page.goto("/#");
+  await page.getByRole("button", { name: /^An-Naas/ }).click();
+  await page.getByRole("button", { name: /Recite from memory/ }).click();
+  await expect(page.getByRole("heading", { name: /ayat 1 to 6/ })).toBeVisible();
+});
+
 test("reciting from memory polishes a faded tile", async ({ page }) => {
   await fakeRecognizer(page);
   await given(page, alone({ first: 2, count: 1 }, { "112:2": memorized(9) }));

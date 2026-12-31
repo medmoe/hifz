@@ -42,9 +42,10 @@ let audio: HTMLAudioElement | null = null;
 const address = (wav: ArrayBuffer) => URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
 let addresses: { silence: string; melody: string } | null = null;
 
-function play(which: "silence" | "melody") {
+function play(which: "silence" | "melody", onEnd: (() => void) | null = null) {
   audio ??= new Audio();
   addresses ??= { silence: address(silentWav()), melody: address(toWav(melody())) };
+  audio.onended = onEnd;
   audio.src = addresses[which];
   // Without sound there is still the celebration on the screen.
   audio.play().catch(() => {});
@@ -54,6 +55,6 @@ export const congratulations = {
   /** Call from a tap: phones only allow later sound from an element that has
    * already played during one. */
   unlock: () => play("silence"),
-  play: () => play("melody"),
+  play: (onEnd: () => void) => play("melody", onEnd),
   stop: () => audio?.pause(),
 };

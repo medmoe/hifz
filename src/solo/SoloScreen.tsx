@@ -192,8 +192,9 @@ export default function SoloScreen(props: Props) {
   const goHome = useEffectEvent(props.onHome);
   useEffect(() => {
     if (!won) return;
-    congratulations.play();
-    const timer = setTimeout(() => goHome(), (CONGRATULATIONS_SECONDS + 0.5) * 1000);
+    congratulations.play(() => goHome());
+    // In case the phone does not play it.
+    const timer = setTimeout(() => goHome(), (CONGRATULATIONS_SECONDS + 3) * 1000);
     return () => {
       clearTimeout(timer);
       congratulations.stop();

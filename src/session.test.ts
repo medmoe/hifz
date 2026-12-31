@@ -51,3 +51,8 @@ test("moving to another ayah skips repetitions and keeps the pass", () => {
   const growing = make({ count: 3, cumulative: true });
   expect(stepForAyah(3, firstStep(growing))).toEqual({ end: 3, pass: 1, ayah: 3, rep: 1 });
 });
+
+test("without a chosen number of ayat, the session goes to the end of the surah", () => {
+  expect(tidy({ surah: 2 })).toMatchObject({ first: 1, count: 286 });
+  expect(tidy({ surah: 2, first: 280 })).toMatchObject({ first: 280, count: 7 });
+});
