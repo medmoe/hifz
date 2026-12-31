@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { bringIn, carryLink, readCarried } from "./carry";
+import { bringIn, carryLink, copyLink, readCarried, readPasted } from "./carry";
 import { loadProfiles, progressKey, settingsKey } from "./profiles";
 import type { AyahRecord } from "./progress";
 
@@ -87,4 +87,12 @@ test("a damaged or made-up link is ignored", () => {
   ]) {
     expect([hash, readCarried(hash)]).toEqual([hash, null]);
   }
+});
+
+test("progress can be copied and pasted into the installed app", () => {
+  link();
+  const text = copyLink("https://example.org/hifz/");
+  expect(text).toMatch(/^https:\/\/example\.org\/hifz\/#carry=/);
+  expect(readPasted(` ${text}\n`)?.people.map((p) => p.profile)).toEqual([YUSUF, MARYAM]);
+  expect(readPasted("something else")).toBeNull();
 });

@@ -3,6 +3,7 @@ import AyahText from "./AyahText";
 import Celebration, { Sparkles } from "./Celebration";
 import Icon from "./Icon";
 import Mosaic from "./Mosaic";
+import OfflineDialog, { useOfflineStatus } from "./OfflineDialog";
 import type { Player, PlayerState } from "./player";
 import {
   ayahKey,
@@ -38,6 +39,8 @@ export default function SurahScreen(props: Props) {
   const [text, setText] = useState<QuranText | null>(null);
   const [textError, setTextError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const offlineStatus = useOfflineStatus(settings);
   const [sparkles, setSparkles] = useState(0); // counts up, to restart the animation
   const [completed, setCompleted] = useState(false);
 
@@ -186,6 +189,17 @@ export default function SurahScreen(props: Props) {
           <span className="change">Change</span>
         </button>
 
+        {offlineStatus !== null && (
+          <button className="session" onClick={() => setOffline(true)}>
+            <Icon name="download" />
+            <span>
+              Listen offline
+              <small>{offlineStatus}</small>
+            </span>
+            <Icon name="right" />
+          </button>
+        )}
+
         <button className="session" onClick={props.onSolo}>
           <Icon name="microphone" />
           <span>
@@ -220,6 +234,7 @@ export default function SurahScreen(props: Props) {
           onClose={() => setEditing(false)}
         />
       )}
+      {offline && <OfflineDialog settings={settings} onClose={() => setOffline(false)} />}
       {completed && (
         <Celebration surah={surah} onHome={props.onHome} onClose={() => setCompleted(false)} />
       )}

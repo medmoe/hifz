@@ -22,7 +22,8 @@ function stored(key: string): unknown {
   }
 }
 
-export function carryLink(hostname: string): string {
+/** The app at this address, with everyone's progress. */
+export function copyLink(address: string): string {
   const people = loadProfiles().list.map((profile) => ({
     profile,
     progress: loadProgress(progressKey(profile.id)),
@@ -32,7 +33,16 @@ export function carryLink(hostname: string): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   const data = btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  return `https://${hostname}:${PORT}/${PREFIX}${data}`;
+  return `${address}${PREFIX}${data}`;
+}
+
+export const carryLink = (hostname: string) => copyLink(`https://${hostname}:${PORT}/`);
+
+/** From text the user pasted. The installed app on an iPhone has its own
+ * storage, and links open in Safari instead. */
+export function readPasted(text: string): Carried | null {
+  const at = text.indexOf(PREFIX);
+  return at < 0 ? null : readCarried(text.slice(at).trim());
 }
 
 type Unknown<T> = { [K in keyof T]?: unknown };

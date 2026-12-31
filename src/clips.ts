@@ -1,16 +1,14 @@
-// Downloads and decodes recitations, keeping only what is needed soon.
-import { clipUrl, decode, SAMPLE_RATE, type Voice } from "./track";
+// Fetches and decodes recitations, keeping only what is needed soon.
+import { library } from "./library";
+import { clipUrl, decode, SAMPLE_RATE, VOICES, type Voice } from "./track";
 
-const VOICES: Voice[] = ["abdul_basit", "husary"];
 const MAX_DECODED = 10 * 60 * SAMPLE_RATE; // samples, about 40 MB
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class Clips {
   private files = new Map<string, Promise<ArrayBuffer>>();
   private decoded = new Map<string, Int16Array>(); // least recently used first
 
-  /** Starts downloading these ayat and forgets all other files. */
+  /** Starts fetching these ayat and forgets all other files. */
   want(surah: number, ayat: number[]) {
     const urls = new Set(ayat.flatMap((ayah) => VOICES.map((v) => clipUrl(v, surah, ayah))));
     for (const url of this.files.keys()) if (!urls.has(url)) this.files.delete(url);
@@ -44,7 +42,7 @@ export class Clips {
   private file(url: string): Promise<ArrayBuffer> {
     let file = this.files.get(url);
     if (!file) {
-      file = download(url);
+      file = library.load(url);
       this.files.set(url, file);
       file.catch(() => {
         if (this.files.get(url) === file) this.files.delete(url);
@@ -52,17 +50,4 @@ export class Clips {
     }
     return file;
   }
-}
-
-async function download(url: string): Promise<ArrayBuffer> {
-  for (const delay of [1000, 3000, 0]) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.arrayBuffer();
-    } catch {
-      // Offline or interrupted: try again below.
-    }
-    if (delay) await wait(delay);
-  }
-  throw new Error("The recitation could not be downloaded. Check your connection.");
 }

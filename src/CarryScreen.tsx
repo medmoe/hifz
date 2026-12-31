@@ -31,13 +31,13 @@ export default function CarryScreen({ carried, failed, onAccept, onDecline }: Pr
         })}
       </ul>
       <p>
-        From now on, open the app at this address. Progress that is already here is kept, and for
+        From now on, use the app here. Progress that is already here is kept, and for
         each ayah the newest entry counts.
       </p>
       {failed && (
         <p role="alert" className="alert">
           Your progress could not be saved in this browser. Private browsing or full storage can
-          cause this. It is still safe at the old address.
+          cause this. It is still safe where it came from.
         </p>
       )}
       <div className="confirm">

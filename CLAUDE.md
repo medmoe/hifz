@@ -7,8 +7,9 @@ Android and computers, and be shareable with others.
 Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
 gem dashboard, profiles, word highlighting, knock, the microphone test page
 (`mic.html`) and solo mode, which works on the user's iPhone. Step 5 was done
-early: the app is live at https://hifz.fixidz.com. Next: step 3. Keep that
-address: progress is stored per address.
+early: the app is live at https://hifz.fixidz.com. Step 3 (offline, installing) is
+built and published, not yet tried by the user on a phone. Keep that address:
+progress is stored per address.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
@@ -25,8 +26,12 @@ Android engines), `npm run dev` (this computer only).
 - WebKit needs system libraries: `sudo npx playwright install-deps webkit`. On
   this computer the missing ones were copied into the Playwright browser folder
   instead, so run e2e with `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`.
+- Service workers are blocked in e2e, because their requests escape `page.route`;
+  `offline.spec.ts` allows them and has a server of its own (`e2e/server.ts`).
 - Tests must stay muted: WebKit plays through the speakers (see `fixtures.ts`).
-- The full e2e run takes about 70 s with `--workers 4`.
+- The full e2e run is limited by the processor: use 4 workers in all on this
+  4-core computer. With more, tests fail by running out of time. One run of
+  both engines balances better than a run for each (2 min 20 s that way).
 
 ## Agreed requirements
 - On screen, the user picks surah, first ayah, number of ayat, repeats of the
@@ -106,6 +111,14 @@ Android engines), `npm run dev` (this computer only).
   a link to tanzil.net.
 - `reference/` (not in Git) has the Python drafts. `hifz.py` has the session
   plan, mosaic geometry, colours and ayah counts to port.
+- Offline: `scripts/sw_plugin.ts` writes `sw.js` from `scripts/sw.js` with the
+  hash of every built file. The app is stored on the first visit, the speech
+  model once solo mode is used. A new version waits for "Update now".
+- Recitations are stored by the page (`library.ts`), not the service worker:
+  everything played, and ranges saved with "Listen offline". Needs https.
+- An installed iPhone app has storage of its own and starts empty, so progress is
+  copied in the browser and pasted in the app (`Install.tsx`, `carry.ts`).
+- Icons: `node scripts/make_icons.mjs`.
 - Solo recitation: `src/solo/`. `npm run phone:mic` fetches TinyASR into
   `public/asr/` (not in Git), makes a home certificate in `certs/` (never
   commit) and serves https on port 5174. `follow.ts` compares words; opening

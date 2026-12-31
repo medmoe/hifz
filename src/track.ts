@@ -7,6 +7,7 @@ import { husaryGain, type Settings, type Step } from "./session";
 export const SAMPLE_RATE = 32000;
 
 export type Voice = "abdul_basit" | "husary";
+export const VOICES: Voice[] = ["abdul_basit", "husary"];
 
 const FOLDERS: Record<Voice, string> = {
   abdul_basit: "Abdul_Basit_Murattal_192kbps",

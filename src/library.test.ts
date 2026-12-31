@@ -1,0 +1,105 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { estimateBytes, Library, savedAyat } from "./library";
+import { clipUrl } from "./track";
+
+/** Enough of the browser's Cache for these tests. */
+function fakeCaches() {
+  const files = new Map<string, Response>();
+  const cache = {
+    keys: async () => [...files.keys()].map((url) => new Request(url)),
+    match: async (url: string) => files.get(url)?.clone(),
+    put: vi.fn(async (url: string, response: Response) => void files.set(url, response)),
+    delete: async (url: string) => files.delete(url),
+  };
+  vi.stubGlobal("caches", { open: async () => cache });
+  return { files, cache };
+}
+
+let online: boolean;
+const fetched = vi.fn();
+let device: ReturnType<typeof fakeCaches>;
+beforeEach(() => {
+  online = true;
+  fetched.mockReset();
+  device = fakeCaches();
+  vi.stubGlobal("fetch", async (url: string) => {
+    fetched(url);
+    if (!online) throw new TypeError("offline");
+    return new Response("sound");
+  });
+});
+
+const url = clipUrl("abdul_basit", 112, 1);
+
+test("a recitation that was played is kept, and plays without a connection", async () => {
+  const library = new Library();
+  await library.load(url);
+  await vi.waitFor(() => expect(device.files.has(url)).toBe(true));
+  online = false;
+  const again = new Library(); // the app opened later
+  expect((await again.load(url)).byteLength).toBe(5);
+  expect(fetched).toHaveBeenCalledOnce();
+});
+
+test("saving fetches both voices, and only what is missing", async () => {
+  const library = new Library();
+  await library.save(112, 1, 2);
+  expect(fetched).toHaveBeenCalledTimes(4);
+  await library.save(112, 1, 3);
+  expect(fetched).toHaveBeenCalledTimes(6);
+  const { saved, saving, error } = library.store.get();
+  expect(savedAyat(saved, 112, 1, 4)).toBe(3);
+  expect([saving, error]).toEqual([null, ""]);
+});
+
+test("what is on the device is known when the app opens", async () => {
+  await new Library().save(112, 1, 2);
+  const library = new Library();
+  await vi.waitFor(() => expect(savedAyat(library.store.get().saved, 112, 1, 4)).toBe(2));
+});
+
+test("removing a surah leaves the others", async () => {
+  const library = new Library();
+  await library.save(112, 1, 1);
+  await library.save(114, 1, 1);
+  await library.remove(112);
+  expect([...device.files.keys()].every((u) => u.includes("/114001"))).toBe(true);
+  expect(savedAyat(library.store.get().saved, 112, 1, 4)).toBe(0);
+  expect(savedAyat(library.store.get().saved, 114, 1, 6)).toBe(1);
+});
+
+test("a full device is explained when saving, and does not stop playing", async () => {
+  device.cache.put.mockRejectedValue(new DOMException("full", "QuotaExceededError"));
+  const library = new Library();
+  expect((await library.load(url)).byteLength).toBe(5);
+  await library.save(112, 1, 4);
+  expect(library.store.get().error).toMatch(/not enough space/i);
+  expect(library.store.get().saving).toBeNull();
+});
+
+test("stopping keeps what has arrived and reports no error", async () => {
+  const library = new Library();
+  device.cache.put.mockImplementation(async (u, response) => {
+    device.files.set(u, response);
+    library.stop();
+  });
+  await library.save(112, 1, 4);
+  const { saving, error, saved } = library.store.get();
+  expect([saving, error]).toEqual([null, ""]);
+  expect(saved.size).toBeGreaterThan(0);
+  expect(saved.size).toBeLessThan(8);
+});
+
+test("without storage, as on plain http, the recitation still plays", async () => {
+  vi.stubGlobal("caches", undefined);
+  const library = new Library();
+  expect((await library.load(url)).byteLength).toBe(5);
+  expect(library.store.get().available).toBe(false);
+});
+
+test("the size is estimated from the timings", () => {
+  // Real sizes of 2:282 together: 9.4 MB.
+  const timings = { abdul_basit: [[0, 1, 0, 166100]], husary: [[0, 1, 0, 333810]] };
+  expect(estimateBytes(timings, 1, 1) / 1e6).toBeCloseTo(9.4, 0);
+  expect(estimateBytes({ abdul_basit: [[]], husary: [[]] }, 1, 1)).toBeLessThan(1e5);
+});

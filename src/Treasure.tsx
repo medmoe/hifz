@@ -1,11 +1,16 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { readPasted, type Carried } from "./carry";
 import Gem, { Avatar } from "./Gem";
 import { JUZ } from "./gems";
 import Icon from "./Icon";
+import Install from "./Install";
+import { isInstalled, isIPhone } from "./homeScreen";
 import type { Profile } from "./profiles";
 import type { Progress } from "./progress";
 import { lastAyah, type Settings } from "./session";
+import { useStore } from "./store";
 import { SURAHS } from "./surahs";
+import { applyUpdate, update } from "./updates";
 
 interface Props {
   profile: Profile;
@@ -16,6 +21,7 @@ interface Props {
   onReview: (surah: number) => void;
   onContinue: () => void;
   onProfiles: () => void;
+  onBring: (carried: Carried) => void;
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -35,6 +41,7 @@ export default function Treasure(props: Props) {
   const gems = SURAHS.filter((_, i) => isComplete(i + 1)).length;
   const { name } = SURAHS[settings.surah - 1];
   const last = lastAyah(settings);
+  const updateReady = useStore(update) !== null;
 
   return (
     <main className="treasure">
@@ -48,6 +55,14 @@ export default function Treasure(props: Props) {
           </span>
         </button>
       </header>
+
+      {updateReady && (
+        <p className="card notice" role="status">
+          A new version of the app is ready.
+          <button onClick={applyUpdate}>Update now</button>
+        </p>
+      )}
+      {!ayat && isIPhone() && isInstalled() && <Paste onBring={props.onBring} />}
 
       <button className="continue" onClick={props.onContinue}>
         <Gem surah={settings.surah} memorized={memorized.get(settings.surah) ?? 0} due={0} fullSize />
@@ -115,6 +130,8 @@ export default function Treasure(props: Props) {
         ))}
       </div>
 
+      <Install />
+
       <footer>
         Quran text: <a href="https://tanzil.net">Tanzil Project</a> (Uthmani 1.1,{" "}
         <a href={`${import.meta.env.BASE_URL}quran-uthmani.txt`}>text and copyright notice</a>).
@@ -123,5 +140,29 @@ export default function Treasure(props: Props) {
         <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
       </footer>
     </main>
+  );
+}
+
+/** For the first start from the Home Screen of an iPhone. */
+function Paste({ onBring }: { onBring: (carried: Carried) => void }) {
+  const [failed, setFailed] = useState(false);
+  async function paste() {
+    const carried = readPasted(await navigator.clipboard.readText().catch(() => ""));
+    if (carried) onBring(carried);
+    else setFailed(true);
+  }
+  return (
+    <div className="card notice">
+      <span>
+        Did you use Hifz in the browser before?
+        {failed && (
+          <small role="alert">
+            There was no progress to paste. In the browser, tap “Put Hifz on your Home Screen”, then
+            “Copy my progress”, and come back here.
+          </small>
+        )}
+      </span>
+      <button onClick={() => void paste()}>Paste my progress</button>
+    </div>
   );
 }

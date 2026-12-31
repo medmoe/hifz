@@ -7,7 +7,12 @@ export default defineConfig({
   workers: 3,
   timeout: 20_000,
   reporter: "list",
-  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://localhost:4173",
+    trace: "retain-on-failure",
+    // Its requests would escape page.route. offline.spec.ts allows it.
+    serviceWorkers: "block",
+  },
   webServer: {
     command: "npx vite build --outDir dist-e2e --logLevel error && npx vite preview --outDir dist-e2e --port 4173 --strictPort --bypass-lock",
     url: "http://localhost:4173",
