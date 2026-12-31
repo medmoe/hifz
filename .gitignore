@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+# Local only: old Python drafts and recitation audio
+reference/
+*.mp3
