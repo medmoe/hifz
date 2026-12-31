@@ -53,8 +53,11 @@ Android engines), `npm run dev` (this computer only).
 - The word being recited is highlighted, except while Al-Husary is silent.
 - Two soft knocks tell the user it is their turn to recite alone.
 - Choosing another ayah takes the reciter along; outside the range he stops.
-- Celebrations are visual only: no sounds over the recitation. No streaks,
-  points, leaderboards or cartoon figures.
+- Reciting a whole surah correctly in solo mode is congratulated every time: a
+  short melody of bells (computed in `congratulations.ts`) once the microphone is
+  off, then the dashboard opens by itself. All other celebrations are visual
+  only, and no sound ever plays over a recitation. No streaks, points,
+  leaderboards or cartoon figures.
 - Progress syncs between devices. Usable without an account; sign-in is only
   for sync.
 

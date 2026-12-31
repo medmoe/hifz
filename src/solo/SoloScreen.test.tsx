@@ -6,9 +6,15 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { withRecited, type Progress } from "../progress";
 import { DEFAULTS } from "../session";
+import { CONGRATULATIONS_SECONDS, congratulations } from "./congratulations";
 import type { Handlers, Listener } from "./listener";
 import { CERTAIN, SETTLED } from "./recitation";
 import SoloScreen from "./SoloScreen";
+
+vi.mock("./congratulations", async (original) => ({
+  ...(await original<typeof import("./congratulations")>()),
+  congratulations: { unlock: vi.fn(), play: vi.fn(), stop: vi.fn() },
+}));
 
 const TEXT = `112|1|بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ قُلْ هُوَ ٱللَّهُ أَحَدٌ
 112|2|ٱللَّهُ ٱلصَّمَدُ
@@ -23,6 +29,7 @@ const createListener = vi.fn((handlers: Handlers) => {
 });
 const onRecited = vi.fn();
 const onBack = vi.fn();
+const onHome = vi.fn();
 
 function Harness({ count, initial }: { count: number; initial: Progress }) {
   const [progress, setProgress] = useState(initial);
@@ -37,7 +44,7 @@ function Harness({ count, initial }: { count: number; initial: Progress }) {
         setProgress((p) => withRecited(p, ayat.map((a) => `112:${a}`), 0));
       }}
       onBack={onBack}
-      onHome={vi.fn()}
+      onHome={onHome}
     />
   );
 }
@@ -54,6 +61,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -156,23 +164,76 @@ test("after stopping it goes on at the same ayah", async () => {
   expect(onRecited.mock.calls.flat(2)).toEqual([1, 2]);
 });
 
-test("completing the surah is celebrated once the recitation is over", async () => {
-  const all = "قل هو الله أحد الله الصمد لم يلد ولم يولد ولم يكن له كفوا أحد";
+const ALL = "قل هو الله أحد الله الصمد لم يلد ولم يولد ولم يكن له كفوا أحد";
+const COMPLETE = withRecited({}, ["112:1", "112:2", "112:3", "112:4"], 0);
+const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000));
+const dialog = () => screen.queryByRole("dialog", { name: "Masha'Allah!" });
+
+test("reciting the whole surah is congratulated with sound, then the dashboard opens", async () => {
   await open(4);
   await start();
-  hear(all);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  finish(all);
-  expect(await screen.findByRole("dialog", { name: "Masha'Allah!" })).toBeVisible();
+  // Phones only allow sound that was prepared during a tap.
+  expect(congratulations.unlock).toHaveBeenCalledOnce();
+  vi.useFakeTimers();
+  hear(ALL);
+  expect(dialog()).toBeNull(); // the microphone is still on
+  expect(congratulations.play).not.toHaveBeenCalled();
+  finish(ALL);
+  expect(dialog()).toBeVisible();
+  expect(congratulations.play).toHaveBeenCalledOnce();
+  wait(CONGRATULATIONS_SECONDS - 0.5);
+  expect(onHome).not.toHaveBeenCalled();
+  wait(2);
+  expect(onHome).toHaveBeenCalledOnce();
 });
 
-test("a surah that was complete before is not celebrated again", async () => {
-  const all = "قل هو الله أحد الله الصمد لم يلد ولم يولد ولم يكن له كفوا أحد";
-  await open(4, withRecited({}, ["112:1", "112:2", "112:3", "112:4"], 0));
+test("a surah that was complete before is congratulated each time it is recited", async () => {
+  await open(4, COMPLETE);
   await start();
-  hear(all);
-  finish(all);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  hear(ALL);
+  finish(ALL);
+  expect(dialog()).toBeVisible();
+  expect(dialog()).toHaveTextContent(/recited all of Al-Ikhlaas from memory/);
+  expect(congratulations.play).toHaveBeenCalledOnce();
+});
+
+test("closing the congratulations ends the sound and stays, and it can be won again", async () => {
+  await open(4);
+  await start();
+  hear(ALL);
+  finish(ALL);
+  vi.useFakeTimers();
+  act(() => void dialog()!.dispatchEvent(new Event("close")));
+  expect(dialog()).toBeNull();
+  expect(congratulations.stop).toHaveBeenCalled();
+  wait(60);
+  expect(onHome).not.toHaveBeenCalled();
+  vi.useRealTimers();
+  await start("Recite again");
+  await userEvent.click(await button("Stop"));
+  finish("قل");
+  expect(dialog()).toBeNull();
+  await start(/Try ayah 1 again|Start reciting/);
+  hear(ALL);
+  finish(ALL);
+  expect(dialog()).toBeVisible();
+});
+
+test("part of a surah, or one with a missed word, is not congratulated", async () => {
+  await open(2, COMPLETE);
+  await start();
+  hear("قل هو الله أحد الله الصمد");
+  finish("قل هو الله أحد الله الصمد");
+  expect(dialog()).toBeNull();
+  cleanup();
+  await open(4, COMPLETE);
+  await start();
+  const missed = ALL.replace("هو ", "");
+  hear(missed, CERTAIN);
+  hear(missed);
+  finish(missed);
+  expect(dialog()).toBeNull();
+  expect(congratulations.play).not.toHaveBeenCalled();
 });
 
 test("a refused microphone is explained and can be tried again", async () => {

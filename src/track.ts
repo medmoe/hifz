@@ -99,9 +99,13 @@ export function buildTrack(parts: Part[], settings: Settings): Track {
 
 /** A moment of silence, played during a tap so the browser allows later sound. */
 export function silentWav(): ArrayBuffer {
-  const samples = SAMPLE_RATE / 10;
-  const wav = new ArrayBuffer(44 + samples * 2);
-  writeWavHeader(new DataView(wav), samples);
+  return toWav(new Int16Array(SAMPLE_RATE / 10));
+}
+
+export function toWav(samples: Int16Array): ArrayBuffer {
+  const wav = new ArrayBuffer(44 + samples.length * 2);
+  writeWavHeader(new DataView(wav), samples.length);
+  new Int16Array(wav, 44).set(samples);
   return wav;
 }
 

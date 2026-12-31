@@ -81,6 +81,30 @@ test("reciting the whole surah wins its gem", async ({ page }) => {
   expect(await microphone(page)).toBe("ended");
 });
 
+test("reciting the whole surah plays a sound, then opens the dashboard by itself", async ({ page }) => {
+  await fakeRecognizer(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { ended: number[] };
+    w.ended = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      this.addEventListener("ended", () => w.ended.push(this.duration), { once: true });
+      return play.call(this);
+    };
+  });
+  await given(page, alone({}));
+  await page.goto("/#solo");
+  await page.getByRole("button", { name: "Start reciting" }).click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await say(page, ALL.join(" "));
+  await expect(page.getByRole("dialog", { name: "Masha'Allah!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Al-Ikhlaas.*Complete/ })).toBeVisible({
+    timeout: 10_000,
+  });
+  const ended = await page.evaluate(() => (window as unknown as { ended: number[] }).ended);
+  expect(Math.max(...ended)).toBeGreaterThan(3); // the melody, played to its end
+});
+
 test("reciting from memory polishes a faded tile", async ({ page }) => {
   await fakeRecognizer(page);
   await given(page, alone({ first: 2, count: 1 }, { "112:2": memorized(9) }));

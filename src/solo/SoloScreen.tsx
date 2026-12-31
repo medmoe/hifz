@@ -10,6 +10,7 @@ import { useScrollAlong } from "../scrollAlong";
 import { lastAyah, type Settings } from "../session";
 import { SURAHS } from "../surahs";
 import { isWord } from "../timings";
+import { CONGRATULATIONS_SECONDS, congratulations } from "./congratulations";
 import type { CreateListener, Listener } from "./listener";
 import { microphoneProblem } from "./problem";
 import { Recitation, type Line } from "./recitation";
@@ -43,7 +44,7 @@ export default function SoloScreen(props: Props) {
   const [text, setText] = useState<QuranText | null>(null);
   const [picked, setPicked] = useState(false); // an ayah was chosen on the mosaic
   const [sparkles, setSparkles] = useState(0);
-  const [wasComplete] = useState(() => countMemorized(progress, surah) === ayat);
+  const [wasComplete, setWasComplete] = useState(() => countMemorized(progress, surah) === ayat);
   const [celebrated, setCelebrated] = useState(false);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
@@ -132,6 +133,8 @@ export default function SoloScreen(props: Props) {
     return () => document.removeEventListener("visibilitychange", listen);
   }, []);
 
+  const complete = countMemorized(progress, surah) === ayat;
+
   useAwake(phase === "reciting");
 
   useEffect(() => {
@@ -143,6 +146,7 @@ export default function SoloScreen(props: Props) {
     setError("");
     setPicked(false);
     setPhase("starting");
+    congratulations.unlock();
     try {
       await listener.current!.start();
     } catch (e) {
@@ -151,6 +155,8 @@ export default function SoloScreen(props: Props) {
       return;
     }
     recitation.start(ayah);
+    setWasComplete(complete);
+    setCelebrated(false);
     listening.current = true;
     setPhase("reciting");
     if (document.hidden) stop();
@@ -178,7 +184,21 @@ export default function SoloScreen(props: Props) {
           ? "Start reciting"
           : `Go on from ayah ${current}`;
   const [headline, detail] = statusLine(phase, currentLine, lines);
-  const complete = countMemorized(progress, surah) === ayat;
+  const recitedAll = lines.length === ayat && lines.every((l) => l.status === "done");
+  const won =
+    phase === "ready" && !celebrated && (recitedAll || (complete && !wasComplete));
+
+  // By now the microphone is off, so it does not hear the melody.
+  const goHome = useEffectEvent(props.onHome);
+  useEffect(() => {
+    if (!won) return;
+    congratulations.play();
+    const timer = setTimeout(() => goHome(), (CONGRATULATIONS_SECONDS + 0.5) * 1000);
+    return () => {
+      clearTimeout(timer);
+      congratulations.stop();
+    };
+  }, [won]);
 
   return (
     <main className="solo">
@@ -299,8 +319,14 @@ export default function SoloScreen(props: Props) {
         </div>
       )}
 
-      {complete && !wasComplete && !celebrated && phase === "ready" && (
-        <Celebration surah={surah} onHome={props.onHome} onClose={() => setCelebrated(true)} />
+      {won && (
+        <Celebration
+          surah={surah}
+          again={wasComplete}
+          leaving
+          onHome={props.onHome}
+          onClose={() => setCelebrated(true)}
+        />
       )}
     </main>
   );

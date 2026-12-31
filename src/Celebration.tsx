@@ -6,9 +6,13 @@ interface Props {
   surah: number;
   onHome: () => void;
   onClose: () => void;
+  /** The surah was already complete, and has now been recited again. */
+  again?: boolean;
+  /** The dashboard opens by itself. */
+  leaving?: boolean;
 }
 
-export default function Celebration({ surah, onHome, onClose }: Props) {
+export default function Celebration({ surah, onHome, onClose, again, leaving }: Props) {
   const { name, ayat } = SURAHS[surah - 1];
   return (
     <Dialog title="Masha'Allah!" className="celebration" onClose={onClose}>
@@ -16,9 +20,16 @@ export default function Celebration({ surah, onHome, onClose }: Props) {
         <Gem surah={surah} memorized={ayat} due={0} fullSize />
         <Sparkles />
       </div>
-      <p>
-        You memorized all of <strong>{name}</strong>. Its gem is yours!
-      </p>
+      {again ? (
+        <p>
+          You recited all of <strong>{name}</strong> from memory!
+        </p>
+      ) : (
+        <p>
+          You memorized all of <strong>{name}</strong>. Its gem is yours!
+        </p>
+      )}
+      {leaving && <p>Your treasure opens in a moment.</p>}
       <button className="big" onClick={onHome}>
         See my treasure
       </button>
