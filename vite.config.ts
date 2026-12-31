@@ -8,6 +8,8 @@ const https = process.env.HIFZ_HTTPS
   : undefined;
 
 export default defineConfig({
+  // Relative, so the app works on its own domain and under github.io/hifz/.
+  base: "./",
   plugins: [react()],
   preview: { https },
   worker: { format: "es" },

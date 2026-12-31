@@ -63,7 +63,9 @@ Android engines), `npm run dev` (this computer only).
 - IndexedDB and a service worker for offline use
 - Supabase for sync, row-level security, sign-in by emailed code (links can
   open Safari instead of the installed app)
-- Cloudflare Pages hosting; Capacitor only if the PWA audio is not reliable
+- GitHub Pages hosting, on a subdomain of the user's own domain (chosen over
+  Cloudflare Pages, whose 25 MiB file limit the speech model exceeds); Capacitor
+  only if the PWA audio is not reliable
 
 ## Build order
 1. Audio test on the user's iPhone over home Wi-Fi: two voices, fade, locked screen
@@ -118,6 +120,7 @@ Android engines), `npm run dev` (this computer only).
 
 ## Git
 - One branch per build step, merged to `main` after the user has tried it.
-- Private GitHub repository `hifz`, not created yet; the user must sign in first.
-  Everything is local only.
+- Public GitHub repository `medmoe/hifz` (the user agreed to public). Never commit
+  personal details. `.github/workflows/deploy.yml` tests, builds and publishes
+  every push to `main`.
 - Commit with a GitHub noreply address, never the user's personal email.
