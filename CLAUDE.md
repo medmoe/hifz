@@ -5,8 +5,9 @@ mosaic, one tile per ayah, as the surah is memorized. Must work on iPhone,
 Android and computers, and be shareable with others.
 
 Status: step 1 done. On the user's iPhone both audio tests passed with the
-screen locked, so the app plays one joined track per pass. Step 2 is built on
-branch `step-2-full-app`; merge it once the user has tried it.
+screen locked, so the app plays one joined track per pass. Step 2 done and
+merged: the user tried it and it works. Under discussion: a kid-friendlier look
+and a dashboard with one gem per surah.
 
 Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check).
