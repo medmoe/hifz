@@ -4,13 +4,10 @@ Web app for memorizing the Quran: loop chosen ayat in two voices and colour a
 mosaic, one tile per ayah, as the surah is memorized. Must work on iPhone,
 Android and computers, and be shareable with others.
 
-Status: step 1 done. On the user's iPhone both audio tests passed with the
-screen locked, so the app plays one joined track per pass. Step 2 done and
-merged: the user tried it and it works. Step 2b (kid-friendly
-look, gem dashboard, profiles, word highlighting) is merged. Step 2c (knock,
-reciter follows the arrows, reload fix) is merged. Now, on branch
-`step-2d-microphone-test`: `mic.html`, a test page for solo recitation with
-live voice recognition. Next: the user's result on the iPhone, with a child.
+Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
+gem dashboard, profiles, word highlighting, knock, and the microphone test page
+(`mic.html`), which went well on the user's iPhone. Next: build solo mode into
+the app (see below), then step 3.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
@@ -24,7 +21,11 @@ Android engines), `npm run dev` (this computer only).
   built app, with a tone in place of the recitations.
 - Never serve the development server to the user's phone: it reloads the page
   whenever code changes. Rebuild with `npm run phone` once tests pass.
-- WebKit needs system libraries: `sudo npx playwright install-deps webkit`.
+- WebKit needs system libraries: `sudo npx playwright install-deps webkit`. On
+  this computer the missing ones were copied into the Playwright browser folder
+  instead, so run e2e with `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1`.
+- Tests must stay muted: WebKit plays through the speakers (see `fixtures.ts`).
+- The full e2e run takes about 70 s with `--workers 4`.
 
 ## Agreed requirements
 - On screen, the user picks surah, first ayah, number of ayat, repeats of the
@@ -33,7 +34,13 @@ Android engines), `npm run dev` (this computer only).
 - Al-Husary gets quieter each pass, silent on the last one.
 - Optional switches, off by default: cumulative mode (1, 1-2, 1-2-3) and a
   silent turn to recite alone.
-- An ayah is memorized only when the user marks it; this can be undone.
+- An ayah is memorized when the user marks it ("I know it!") or recites it
+  completely from memory in solo mode. Both can be undone.
+- Solo mode (agreed, not built yet): no reciter, the text is hidden, each word
+  appears as it is heard, and tiles colour as the user goes. An ayah is marked
+  automatically only if its text was hidden and no word was missed. A missed
+  word gets a gentle "try again", never a red mark. The voice stays on the
+  device. It checks words only, not vowels or tajweed; say so in the app.
 - Dome mosaic: tiles fill from the centre outward, lapis > turquoise > emerald
   > gold; centre star turns gold when the surah is complete.
 - Review: a tile starts to fade after 7 days unreviewed. "Reviewed" restores it
@@ -105,5 +112,5 @@ Android engines), `npm run dev` (this computer only).
 ## Git
 - One branch per build step, merged to `main` after the user has tried it.
 - Private GitHub repository `hifz`, not created yet; the user must sign in first.
+  Everything is local only.
 - Commit with a GitHub noreply address, never the user's personal email.
-- No commits yet: set the noreply address first.
