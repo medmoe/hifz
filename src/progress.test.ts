@@ -1,0 +1,42 @@
+import { expect, test } from "vitest";
+import { dueBySurah, fade, isDue, withMemorized, withReviewed } from "./progress";
+
+const DAY = 86_400_000;
+const start = withMemorized({}, "2:5", true, 0);
+
+test("a tile starts to fade after 7 days, and never fades completely", () => {
+  expect(fade(start["2:5"], 6.9 * DAY)).toBe(0);
+  expect(fade(start["2:5"], 7 * DAY)).toBeGreaterThan(0.2);
+  expect(fade(start["2:5"], 5000 * DAY)).toBeCloseTo(0.7);
+});
+
+test("reviews lengthen the interval 7, 14, 30, 30", () => {
+  let p = start;
+  let now = 0;
+  const intervals = [p["2:5"].interval];
+  for (let i = 0; i < 3; i++) {
+    now += p["2:5"].interval * DAY;
+    p = withReviewed(p, "2:5", now);
+    expect(fade(p["2:5"], now)).toBe(0);
+    intervals.push(p["2:5"].interval);
+  }
+  expect(intervals).toEqual([7, 14, 30, 30]);
+  expect(withReviewed(p, "2:5", now)["2:5"].interval).toBe(30);
+});
+
+test("an early review does not lengthen the interval", () => {
+  expect(withReviewed(start, "2:5", DAY)["2:5"]).toMatchObject({ interval: 7, reviewedAt: DAY });
+});
+
+test("undoing clears the tile and its review", () => {
+  const undone = withMemorized(start, "2:5", false, DAY);
+  expect(isDue(undone["2:5"], 100 * DAY)).toBe(false);
+  expect(withReviewed(undone, "2:5", 100 * DAY)).toBe(undone);
+});
+
+test("due ayat are grouped by surah in order", () => {
+  let p = withMemorized(start, "2:10", true, 0);
+  p = withMemorized(p, "1:3", true, 0);
+  p = withMemorized(p, "1:1", true, 5 * DAY);
+  expect([...dueBySurah(p, 8 * DAY)]).toEqual([[1, [3]], [2, [5, 10]]]);
+});

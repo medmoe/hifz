@@ -1,17 +1,14 @@
 import { expect, test } from "vitest";
-import { buildTrack, clipUrl, husaryGain, SAMPLE_RATE, type Clip } from "./track";
+import { tidy } from "./session";
+import { buildTrack, clipUrl, levelGain, SAMPLE_RATE, type Part } from "./track";
 
-const clip = (ayah: number, voice: Clip["voice"]): Clip => ({
-  ayah,
-  voice,
-  samples: new Float32Array(SAMPLE_RATE).fill(0.5),
+const second = () => new Int16Array(SAMPLE_RATE).fill(1000);
+const part = (ayah: number, pass: number): Part => ({
+  step: { end: 2, pass, ayah, rep: 1 },
+  abdulBasit: second(),
+  husary: second(),
 });
-const clips = [clip(1, "abdul_basit"), clip(1, "husary")];
-
-test("Al-Husary fades to silence on the last pass", () => {
-  expect([1, 2, 3, 4, 5].map((p) => husaryGain(p, 5))).toEqual([1, 0.75, 0.5, 0.25, 0]);
-  expect(husaryGain(1, 1)).toBe(1);
-});
+const settings = tidy({ surah: 112, first: 1, count: 2, repeats: 3 });
 
 test("clip addresses", () => {
   expect(clipUrl("husary", 2, 5)).toBe(
@@ -19,18 +16,28 @@ test("clip addresses", () => {
   );
 });
 
-test("a session track has the fade in its samples and matching segments", () => {
-  const { wav, segments, duration } = buildTrack(clips, [1, 2, 3], 3);
-  expect(duration).toBeCloseTo(7.5);
-  expect(wav.byteLength).toBe(44 + 7.5 * SAMPLE_RATE * 2);
-  expect(segments.map((s) => s.start)).toEqual([0, 1.5, 2.5, 4, 5, 6.5]);
+test("the fade is in the samples", () => {
+  const { wav, segments } = buildTrack([part(1, 2), part(2, 2)], settings);
   const samples = new Int16Array(wav, 44);
-  const middle = segments.map((s) => samples[Math.round((s.start + 0.5) * SAMPLE_RATE)]);
-  expect(middle).toEqual([16383, 16383, 16383, 8191, 16383, 0]);
+  expect(segments.map((s) => s.start)).toEqual([0, 1.5, 2.5, 4]);
+  expect(segments.map((s) => samples[Math.round((s.start + 0.5) * SAMPLE_RATE)])).toEqual([
+    1000, 500, 1000, 500,
+  ]);
+  expect(samples.length).toBe(5 * SAMPLE_RATE);
 });
 
-test("a single-pass track keeps its place in the fade", () => {
-  const { segments, duration } = buildTrack(clips, [2], 3);
-  expect(duration).toBeCloseTo(2.5);
-  expect(segments[1]).toMatchObject({ pass: 2, gain: 0.5 });
+test("a silent turn is a little longer than the ayah", () => {
+  const { wav, segments } = buildTrack([part(1, 1)], { ...settings, silentTurn: true });
+  expect(segments[2]).toMatchObject({ kind: "turn", start: 2.5 });
+  const samples = new Int16Array(wav, 44);
+  expect(samples.length / SAMPLE_RATE).toBeCloseTo(2.5 + 2.2);
+  expect(samples.subarray(2.5 * SAMPLE_RATE).every((x) => x === 0)).toBe(true);
+});
+
+test("levelling ignores pauses and never clips", () => {
+  const speech = new Float32Array(SAMPLE_RATE * 2).fill(0.05, 0, SAMPLE_RATE);
+  expect(levelGain(speech)).toBeCloseTo(2);
+  expect(levelGain(new Float32Array(SAMPLE_RATE))).toBe(1);
+  speech[10] = 0.9;
+  expect(levelGain(speech) * 0.9).toBeLessThan(0.99);
 });

@@ -5,7 +5,8 @@ mosaic, one tile per ayah, as the surah is memorized. Must work on iPhone,
 Android and computers, and be shareable with others.
 
 Status: step 1 done. On the user's iPhone both audio tests passed with the
-screen locked, so the app plays one joined track per pass. Now: step 2.
+screen locked, so the app plays one joined track per pass. Step 2 is built on
+branch `step-2-full-app`; merge it once the user has tried it.
 
 Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check).
@@ -49,6 +50,12 @@ Commands: `npm run phone` (serve on home Wi-Fi, port 5173), `npm test`,
 - iPhone: web pages cannot set audio element volume, so fade with Web Audio.
   Main risk is playback stopping between tracks when locked; plan is to join
   each pass into one continuous track.
+- Passes longer than 5 minutes are split between ayat to limit memory. The next
+  track is prepared while the current one plays.
+- Each clip is levelled to a common loudness: which voice is louder varies by
+  surah.
+- Progress and settings are in localStorage (`hifz.progress`, `hifz.settings`);
+  undone ayat keep a record with a timestamp, for sync in step 4.
 - Text: Tanzil Uthmani, bundled verbatim, with its copyright notice, credit and
   a link to tanzil.net.
 - `reference/` (not in Git) has the Python drafts. `hifz.py` has the session

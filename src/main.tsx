@@ -1,10 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import AudioTest from "./AudioTest";
+import App from "./App";
+import "@fontsource/amiri-quran";
 import "./style.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AudioTest />
+    <App />
   </StrictMode>,
 );

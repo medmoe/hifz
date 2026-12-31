@@ -1,54 +1,302 @@
 :root {
+  --night: #0d1224;
+  --panel: #151c33;
+  --raised: #232d4d;
+  --line: #3e4a70;
+  --gold: #ecbe5c;
+  --text: #eeeade;
+  --muted: #a9b2cd;
   color-scheme: dark;
-  background: #0d1224;
-  color: #eeeade;
-  font: 17px/1.5 system-ui, sans-serif;
+  background: var(--night);
+  color: var(--text);
+  font: 17px/1.45 system-ui, sans-serif;
+  accent-color: var(--gold);
+  -webkit-text-size-adjust: 100%;
 }
-body {
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
   margin: 0;
 }
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 main {
   max-width: 34rem;
   margin: 0 auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 3rem;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    calc(7rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
+.panels {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  padding: 0.4rem 1rem;
+  touch-action: manipulation;
+}
+button:disabled {
+  opacity: 0.4;
+}
+.primary,
+.play {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--night);
+  font-weight: 600;
+}
+
 h1 {
-  font-size: 1.5rem;
-  color: #ecbe5c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.15rem;
+}
+h1 select {
+  max-width: 100%;
+  font-weight: 600;
+}
+.surah-arabic {
+  font: 1.6rem/1.8 "Amiri Quran", serif;
+  color: var(--gold);
+  white-space: nowrap;
 }
 h2 {
   font-size: 1.1rem;
-  margin: 1.5rem 0 0.25rem;
 }
-ol {
-  padding-left: 1.4rem;
+small {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--muted);
 }
-button {
-  min-height: 44px;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid #3e4a70;
-  border-radius: 10px;
-  background: #1e2640;
-  color: inherit;
-  font: inherit;
-}
-button:disabled {
-  opacity: 0.5;
-}
-.start {
+
+.mosaic {
   display: block;
   width: 100%;
+  max-height: 75vh;
+  margin: 0.75rem 0;
+}
+.mosaic g {
+  cursor: pointer;
+}
+.edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.edge.done {
+  stroke: #c9a14e;
+}
+.edge.in-range,
+.edge.selected,
+.edge.now-playing {
+  pointer-events: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+}
+.edge.selected {
+  stroke-width: 4;
+}
+.edge.now-playing {
+  stroke: var(--gold);
+  stroke-width: 5;
+  animation: pulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    stroke: #fff3d1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge.now-playing {
+    animation: none;
+  }
+}
+.star {
+  fill: rgb(30 38 64);
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.star.complete {
+  fill: var(--gold);
+}
+.tally {
+  text-align: center;
+  color: var(--gold);
+}
+
+.panels > section {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 1rem;
+}
+.ayah header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.ayah header button {
+  width: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.quran {
+  min-height: 6rem;
+  margin: 0.75rem 0;
+  font: 1.75rem/2.3 "Amiri Quran", serif;
+  text-align: center;
+}
+.basmala {
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+.actions,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.chips {
+  justify-content: flex-start;
   margin-top: 0.75rem;
-  text-align: left;
+  max-height: 13rem;
+  overflow-y: auto;
 }
-.start span {
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 60px;
+}
+.field input[type="checkbox"] {
+  width: 26px;
+  height: 26px;
+  margin: 0 9px 0 0;
+}
+.stepper {
+  display: flex;
+  gap: 0.35rem;
+}
+.stepper button {
+  width: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+}
+.stepper input {
+  width: 3.4rem;
+  text-align: center;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.hint,
+footer {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+footer a {
+  color: inherit;
+}
+.alert {
+  color: #ffc9b8;
+}
+
+.player {
+  position: fixed;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem max(1rem, env(safe-area-inset-right))
+    calc(0.75rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.status {
+  flex: 1;
+  min-width: 0;
+  max-width: 30rem;
+  line-height: 1.3;
+}
+.status strong,
+.status span {
   display: block;
-  color: #a5aeca;
 }
-.now {
-  font-variant-numeric: tabular-nums;
+.status strong {
+  font-size: 0.95rem;
 }
-pre {
-  white-space: pre-wrap;
-  font-size: 0.8rem;
+.status span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.player button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+.player .play {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.player path {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 900px) {
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    gap: 2.5rem;
+    max-width: 78rem;
+  }
+  .dome {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+  }
+  .panels {
+    margin-top: 0;
+    align-content: start;
+  }
 }

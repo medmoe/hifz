@@ -1,8 +1,10 @@
-// Joins the ayat of a pass, in both voices, into one continuous WAV track.
-// The Al-Husary fade is written into the samples because iPhone web pages
-// cannot change the volume of an audio element.
+// Joins recitations into one continuous WAV track. Playing one long track is
+// what keeps the sound going on a locked iPhone. The Al-Husary fade is written
+// into the samples because iPhone web pages cannot change the volume of an
+// audio element.
+import { husaryGain, type Settings, type Step } from "./session";
 
-export const SAMPLE_RATE = 44100;
+export const SAMPLE_RATE = 32000;
 
 export type Voice = "abdul_basit" | "husary";
 
@@ -13,18 +15,17 @@ const FOLDERS: Record<Voice, string> = {
 
 // Abdul Basit's files stop right at the last word; the Muallim files already
 // end with a long pause.
-const PAUSE_AFTER: Record<Voice, number> = { abdul_basit: 0.5, husary: 0 };
+const PAUSE = Math.round(0.5 * SAMPLE_RATE);
 
-export interface Clip {
-  ayah: number;
-  voice: Voice;
-  samples: Float32Array;
+export interface Part {
+  step: Step;
+  abdulBasit: Int16Array;
+  husary: Int16Array;
 }
 
 export interface Segment {
-  ayah: number;
-  voice: Voice;
-  pass: number;
+  step: Step;
+  kind: Voice | "turn"; // "turn" is the silence to recite alone
   gain: number;
   start: number; // seconds from the start of the track
 }
@@ -32,12 +33,7 @@ export interface Segment {
 export interface Track {
   wav: ArrayBuffer;
   segments: Segment[];
-  duration: number; // seconds
-}
-
-/** Full volume on the first pass, silent on the last. A single pass is audible. */
-export function husaryGain(pass: number, passes: number): number {
-  return passes < 2 ? 1 : (passes - pass) / (passes - 1);
+  passes: number;
 }
 
 export function clipUrl(voice: Voice, surah: number, ayah: number): string {
@@ -45,57 +41,87 @@ export function clipUrl(voice: Voice, surah: number, ayah: number): string {
   return `https://everyayah.com/data/${FOLDERS[voice]}/${pad(surah)}${pad(ayah)}.mp3`;
 }
 
-/** The clips of one pass in playing order. */
-export async function loadClips(surah: number, first: number, last: number): Promise<Clip[]> {
-  // An offline context can decode before the user has tapped anything.
-  const context = new OfflineAudioContext(1, 1, SAMPLE_RATE);
-  const wanted: { ayah: number; voice: Voice }[] = [];
-  for (let ayah = first; ayah <= last; ayah++) {
-    wanted.push({ ayah, voice: "abdul_basit" }, { ayah, voice: "husary" });
-  }
-  return Promise.all(
-    wanted.map(async ({ ayah, voice }) => {
-      const response = await fetch(clipUrl(voice, surah, ayah));
-      if (!response.ok) throw new Error(`Ayah ${ayah}: download failed (${response.status})`);
-      const decoded = await context.decodeAudioData(await response.arrayBuffer());
-      return { ayah, voice, samples: toMono(decoded) };
-    }),
-  );
+/** A little longer than Abdul Basit takes. */
+const turnLength = (part: Part) => Math.round(part.abdulBasit.length * 1.2) + SAMPLE_RATE;
+
+export function partLength(part: Part, settings: Settings): number {
+  const turn = settings.silentTurn ? turnLength(part) : 0;
+  return part.abdulBasit.length + PAUSE + part.husary.length + turn;
 }
 
-function toMono(buffer: AudioBuffer): Float32Array {
+export function buildTrack(parts: Part[], settings: Settings): Track {
+  const length = parts.reduce((sum, part) => sum + partLength(part, settings), 0);
+  const wav = new ArrayBuffer(44 + length * 2);
+  writeWavHeader(new DataView(wav), length);
+  // WAV is little-endian, as is every device this runs on.
+  const out = new Int16Array(wav, 44);
+  const segments: Segment[] = [];
+  let at = 0;
+  for (const part of parts) {
+    const { step } = part;
+    segments.push({ step, kind: "abdul_basit", gain: 1, start: at / SAMPLE_RATE });
+    out.set(part.abdulBasit, at);
+    at += part.abdulBasit.length + PAUSE;
+
+    const gain = husaryGain(step.pass, settings.repeats);
+    segments.push({ step, kind: "husary", gain, start: at / SAMPLE_RATE });
+    for (let i = 0; i < part.husary.length; i++) out[at + i] = part.husary[i] * gain;
+    at += part.husary.length;
+
+    if (settings.silentTurn) {
+      segments.push({ step, kind: "turn", gain: 0, start: at / SAMPLE_RATE });
+      at += turnLength(part);
+    }
+  }
+  return { wav, segments, passes: settings.repeats };
+}
+
+/** A moment of silence, played during a tap so the browser allows later sound. */
+export function silentWav(): ArrayBuffer {
+  const samples = SAMPLE_RATE / 10;
+  const wav = new ArrayBuffer(44 + samples * 2);
+  writeWavHeader(new DataView(wav), samples);
+  return wav;
+}
+
+export async function decode(mp3: ArrayBuffer): Promise<Int16Array> {
+  const context = new OfflineAudioContext(1, 1, SAMPLE_RATE);
+  const buffer = await context.decodeAudioData(mp3);
   const mono = new Float32Array(buffer.length);
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const channel = buffer.getChannelData(c);
     for (let i = 0; i < mono.length; i++) mono[i] += channel[i] / buffer.numberOfChannels;
   }
-  return mono;
+  const gain = levelGain(mono);
+  const samples = new Int16Array(mono.length);
+  for (let i = 0; i < mono.length; i++) {
+    samples[i] = Math.max(-1, Math.min(1, mono[i] * gain)) * 32767;
+  }
+  return samples;
 }
 
-/** One continuous track holding the given passes, out of `total` in the session. */
-export function buildTrack(clips: Clip[], passes: number[], total: number): Track {
-  const pauseLength = (voice: Voice) => Math.round(PAUSE_AFTER[voice] * SAMPLE_RATE);
-  const passLength = clips.reduce((n, c) => n + c.samples.length + pauseLength(c.voice), 0);
-  const length = passLength * passes.length;
-
-  const wav = new ArrayBuffer(44 + length * 2);
-  writeWavHeader(new DataView(wav), length);
-  // WAV is little-endian, as is every device this runs on.
-  const out = new Int16Array(wav, 44);
-
-  const segments: Segment[] = [];
-  let at = 0;
-  for (const pass of passes) {
-    for (const { ayah, voice, samples } of clips) {
-      const gain = voice === "husary" ? husaryGain(pass, total) : 1;
-      segments.push({ ayah, voice, pass, gain, start: at / SAMPLE_RATE });
-      for (let i = 0; i < samples.length; i++) {
-        out[at + i] = Math.max(-1, Math.min(1, samples[i] * gain)) * 32767;
-      }
-      at += samples.length + pauseLength(voice);
+/** Brings a recording to a common loudness, so neither voice stands out.
+ * Pauses are left out of the measurement: the Muallim files are half silence. */
+export function levelGain(samples: Float32Array): number {
+  const TARGET = 0.1;
+  const BLOCK = SAMPLE_RATE / 10;
+  let energy = 0;
+  let blocks = 0;
+  let peak = 0;
+  for (let start = 0; start + BLOCK <= samples.length; start += BLOCK) {
+    let sum = 0;
+    for (let i = start; i < start + BLOCK; i++) {
+      sum += samples[i] ** 2;
+      peak = Math.max(peak, Math.abs(samples[i]));
+    }
+    if (sum / BLOCK > 0.0001) {
+      energy += sum / BLOCK;
+      blocks++;
     }
   }
-  return { wav, segments, duration: length / SAMPLE_RATE };
+  if (!blocks) return 1;
+  const wanted = TARGET / Math.sqrt(energy / blocks);
+  return Math.min(2, Math.max(0.4, wanted), 0.98 / peak);
 }
 
 function writeWavHeader(view: DataView, sampleCount: number) {
