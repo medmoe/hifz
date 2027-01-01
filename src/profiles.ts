@@ -1,4 +1,5 @@
 // The people sharing this device. Each has their own progress and settings.
+import { text, TEXTS } from "./text";
 import { loadProgress, newest, saveProgress } from "./progress";
 
 export interface Profile {
@@ -27,7 +28,7 @@ export function loadProfiles(): Profiles {
   } catch {
     // Unreadable or storage blocked: start with a fresh profile.
   }
-  const first: Profile = { id: newId(), name: "Me", color: 0 };
+  const first: Profile = { id: newId(), name: text().me, color: 0 };
   const profiles = { list: [first] };
   if (saveProfiles(profiles)) adoptOldData(first.id);
   return profiles;
@@ -69,7 +70,12 @@ export const editProfile = (p: Profiles, old: Profile, name: string, color: numb
 
 /** The nameless first person of an app that was never used. */
 export const isUnused = ({ id, name, updatedAt }: Profile): boolean =>
-  name === "Me" && !updatedAt && !Object.keys(loadProgress(progressKey(id))).length;
+  Object.values(TEXTS).some((t) => t.me === name) && !updatedAt && !Object.keys(loadProgress(progressKey(id))).length;
+
+/** After a change of language, for someone who never did anything yet. */
+export const renameUnused = ({ list }: Profiles): Profiles => ({
+  list: list.map((p) => (isUnused(p) ? { ...p, name: text().me } : p)),
+});
 
 /** This person turned out to be that one: puts their progress together. False
  * if the browser refused to store it. */

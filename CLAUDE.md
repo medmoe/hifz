@@ -76,6 +76,9 @@ Android engines), `npm run test:db` (database rules, on a temporary local Postgr
 - Progress syncs between devices. Usable without an account; sign-in is only
   for sync. One account per family; everyone in it sees all its people.
 
+- In English, French and Arabic (right to left). It starts in the language of the
+  phone; a globe on the dashboard changes it, for the device, not per person.
+
 ## Stack
 - PWA: TypeScript, React, Vite; SVG mosaic; Web Audio
 - IndexedDB and a service worker for offline use
@@ -139,6 +142,12 @@ Android engines), `npm run test:db` (database rules, on a temporary local Postgr
   the real project.
 - Sign-in codes are sent by Mailjet from `fixidz.com` (shared with the user's Fixi
   project, and its sending limit). The free Supabase plan pauses after a week unused.
+- Languages: everything the app says is in `src/text/` (`en.tsx` defines it, the
+  build fails if `fr.tsx` or `ar.tsx` misses something); `useText()` in screens,
+  `text()` elsewhere. In CSS use start/end instead of left/right. Arabic uses the
+  digits 1, 2, 3 and "تم" for Save, because حفظ also means memorizing. French
+  needs no-break spaces before : ; ? ! (tested). `mic.html` is English only.
+- The first person is called "Me", "Moi" or "أنا" until named (`isUnused`).
 - GitHub: `main` cannot be force-pushed or deleted; actions are pinned to commits.
 - An installed iPhone app has storage of its own and starts empty, so progress is
   copied in the browser and pasted in the app (`Install.tsx`, `carry.ts`).

@@ -90,6 +90,7 @@ function people(names: string[]) {
       profiles={{ list }}
       onChange={onChange}
       onRemove={onRemove}
+      onLanguage={vi.fn()}
       onChoose={vi.fn()}
     />,
   );

@@ -6,33 +6,36 @@ import Icon from "./Icon";
 import { css } from "./mosaic";
 import { addProfile, editProfile, progressKey, removeProfile, type Profile, type Profiles } from "./profiles";
 import { loadProgress } from "./progress";
+import LanguagePicker from "./LanguagePicker";
 import { useStore } from "./store";
 import { syncState } from "./sync";
+import { useText } from "./text";
 
 interface Props {
   profiles: Profiles;
   onChange: (next: Profiles) => void;
   onRemove: (next: Profiles, removed: string) => void;
   onChoose: (id: string) => void;
+  onLanguage: () => void;
   onBack?: () => void; // absent when someone has to be chosen first
 }
 
-function memorizedText(id: string): string {
-  const count = Object.values(loadProgress(progressKey(id))).filter((r) => r.memorized).length;
-  return `${count} ${count === 1 ? "ayah" : "ayat"} memorized`;
-}
+const memorizedBy = (id: string) =>
+  Object.values(loadProgress(progressKey(id))).filter((r) => r.memorized).length;
 
-export default function ProfilesScreen({ profiles, onChange, onRemove, onChoose, onBack }: Props) {
+export default function ProfilesScreen({ profiles, onChange, onRemove, onChoose, onLanguage, onBack }: Props) {
+  const t = useText();
   const [editing, setEditing] = useState<Profile | "new" | null>(null);
   return (
     <main className="people">
       <header className="top">
         {onBack && (
-          <button className="round" aria-label="My treasure" onClick={onBack}>
+          <button className="round" aria-label={t.myTreasure} onClick={onBack}>
             <Icon name="left" />
           </button>
         )}
-        <h1>Who is memorizing?</h1>
+        <h1>{t.who}</h1>
+        <LanguagePicker onChange={onLanguage} />
       </header>
       <ul>
         {profiles.list.map((profile) => (
@@ -40,17 +43,17 @@ export default function ProfilesScreen({ profiles, onChange, onRemove, onChoose,
             <button className="person" onClick={() => onChoose(profile.id)}>
               <Avatar name={profile.name} color={profile.color} />
               <span>
-                {profile.name}
-                <small>{memorizedText(profile.id)}</small>
+                <bdi>{profile.name}</bdi>
+                <small>{t.memorized(memorizedBy(profile.id))}</small>
               </span>
             </button>
-            <button aria-label={`Edit ${profile.name}`} onClick={() => setEditing(profile)}>
-              Edit
+            <button aria-label={t.editPerson(profile.name)} onClick={() => setEditing(profile)}>
+              {t.edit}
             </button>
           </li>
         ))}
       </ul>
-      <button onClick={() => setEditing("new")}>Add a person</button>
+      <button onClick={() => setEditing("new")}>{t.addPerson}</button>
 
       {editing && (
         <ProfileDialog
@@ -86,6 +89,7 @@ interface DialogProps {
 }
 
 function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClose }: DialogProps) {
+  const t = useText();
   const [name, setName] = useState(profile?.name ?? "");
   const [color, setColor] = useState(profile?.color ?? suggested);
   const [confirming, setConfirming] = useState(false);
@@ -97,12 +101,13 @@ function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClos
   }
 
   return (
-    <Dialog title={profile ? `Edit ${profile.name}` : "Add a person"} onClose={onClose}>
+    <Dialog title={profile ? t.editPerson(profile.name) : t.addPerson} onClose={onClose}>
       <form onSubmit={submit}>
         <label>
-          Name
+          {t.name}
           <input
             className="name"
+            dir="auto"
             value={name}
             maxLength={20}
             autoComplete="off"
@@ -110,13 +115,13 @@ function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClos
           />
         </label>
         <fieldset>
-          <legend>Jewel</legend>
+          <legend>{t.jewel}</legend>
           {JEWELS.map((jewel, i) => (
-            <label key={jewel.name} className="jewel" style={{ background: css(jewel.color) }}>
+            <label key={i} className="jewel" style={{ background: css(jewel.color) }}>
               <input
                 type="radio"
                 name="jewel"
-                aria-label={jewel.name}
+                aria-label={t.jewels[i]}
                 checked={color === i}
                 onChange={() => setColor(i)}
               />
@@ -124,23 +129,20 @@ function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClos
           ))}
         </fieldset>
         <button className="big" disabled={!name.trim()}>
-          Save
+          {t.save}
         </button>
       </form>
       {profile &&
         removable &&
         (confirming ? (
           <div className="confirm" role="alert">
-            <p>
-              Delete {profile.name} and all their progress ({memorizedText(profile.id)})
-              {synced && " on all your devices"}? This cannot be undone.
-            </p>
-            <button onClick={onRemove}>Delete {profile.name}</button>
-            <button onClick={() => setConfirming(false)}>Keep</button>
+            <p>{t.deleteQuestion(profile.name, memorizedBy(profile.id), synced)}</p>
+            <button onClick={onRemove}>{t.deleteName(profile.name)}</button>
+            <button onClick={() => setConfirming(false)}>{t.keep}</button>
           </div>
         ) : (
           <button className="quiet" onClick={() => setConfirming(true)}>
-            Delete this person
+            {t.deletePerson}
           </button>
         ))}
     </Dialog>

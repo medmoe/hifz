@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import Icon from "./Icon";
+import { useText } from "./text";
 
 interface Props {
   title: string;
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function Dialog({ title, className = "", onClose, children }: Props) {
+  const t = useText();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
@@ -25,7 +27,7 @@ export default function Dialog({ title, className = "", onClose, children }: Pro
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>
-          <button aria-label="Close" className="round" onClick={() => dialog.current!.close()}>
+          <button aria-label={t.close} className="round" onClick={() => dialog.current!.close()}>
             <Icon name="close" />
           </button>
         </header>

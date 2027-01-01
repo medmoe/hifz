@@ -1,5 +1,7 @@
 // Talks to Supabase: signing in with a code sent by email, and the functions of
 // supabase/migrations. Small enough to do without their library.
+import type { Text } from "./text";
+
 export const CLOUD = "https://gxiutaqfyffqsmvushzh.supabase.co";
 // Meant to be public. What protects the data are the rules in the database.
 const KEY = "sb_publishable_z0UXOaBJVBs2c94SqCsL_w_j-pp6ovK";
@@ -10,13 +12,15 @@ export interface Session {
   expiresAt: number;
 }
 
-/** The message is meant for the user. */
+export type Problem = Exclude<keyof Text["errors"], "microphone">;
+
+/** What went wrong, as a key of `errors` in src/text. */
 export class CloudError extends Error {
   constructor(
     readonly kind: "offline" | "denied" | "failed",
-    message: string,
+    readonly problem: Problem,
   ) {
-    super(message);
+    super(problem);
   }
 }
 
@@ -36,17 +40,17 @@ async function post(path: string, body: unknown, access?: string): Promise<unkno
     });
     text = await response.text();
   } catch {
-    throw new CloudError("offline", "There is no connection. Please try again later.");
+    throw new CloudError("offline", "noConnection");
   }
   if (response.status === 429) {
-    throw new CloudError("failed", "That was too often. Please wait a few minutes and try again.");
+    throw new CloudError("failed", "tooOften");
   }
   // The functions answer 400 or 403 to wrong data, which signing in does not mend.
   const denials = path.startsWith("/auth/") ? [400, 401, 403, 422] : [401];
   if (denials.includes(response.status)) {
-    throw new CloudError("denied", "Please sign in again.");
+    throw new CloudError("denied", "signInAgain");
   }
-  if (!response.ok) throw new CloudError("failed", "That did not work. Please try again later.");
+  if (!response.ok) throw new CloudError("failed", "later");
   return text ? JSON.parse(text) : null;
 }
 
@@ -68,7 +72,7 @@ export async function sendCode(email: string) {
     await post("/auth/v1/otp", { email, create_user: true });
   } catch (e) {
     if (e instanceof CloudError && e.kind === "denied") {
-      throw new CloudError("failed", "The code could not be sent. Please check the address.");
+      throw new CloudError("failed", "codeNotSent");
     }
     throw e;
   }
@@ -80,7 +84,7 @@ export async function checkCode(email: string, token: string) {
     return { id: answer.user.id, session: session(answer) };
   } catch (e) {
     if (e instanceof CloudError && e.kind === "denied") {
-      throw new CloudError("denied", "That code is not right, or it is too old.");
+      throw new CloudError("denied", "wrongCode");
     }
     throw e;
   }

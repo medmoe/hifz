@@ -1,6 +1,7 @@
 import Dialog from "./Dialog";
 import Gem from "./Gem";
 import { SURAHS } from "./surahs";
+import { useText } from "./text";
 
 interface Props {
   surah: number;
@@ -13,25 +14,18 @@ interface Props {
 }
 
 export default function Celebration({ surah, onHome, onClose, again, leaving }: Props) {
-  const { name, ayat } = SURAHS[surah - 1];
+  const t = useText();
+  const { ayat } = SURAHS[surah - 1];
   return (
-    <Dialog title="Masha'Allah!" className="celebration" onClose={onClose}>
+    <Dialog title={t.congratulations} className="celebration" onClose={onClose}>
       <div className="prize">
         <Gem surah={surah} memorized={ayat} due={0} fullSize />
         <Sparkles />
       </div>
-      {again ? (
-        <p>
-          You recited all of <strong>{name}</strong> from memory!
-        </p>
-      ) : (
-        <p>
-          You memorized all of <strong>{name}</strong>. Its gem is yours!
-        </p>
-      )}
-      {leaving && <p>Your treasure opens in a moment.</p>}
+      <p>{again ? t.recitedAll(t.surah(surah)) : t.memorizedAll(t.surah(surah))}</p>
+      {leaving && <p>{t.opensSoon}</p>}
       <button className="big" onClick={onHome}>
-        See my treasure
+        {t.seeTreasure}
       </button>
     </Dialog>
   );

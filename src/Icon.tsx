@@ -11,9 +11,13 @@ const PATHS = {
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
   sync: "M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5",
   share: "M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2",
+  globe: "M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18",
   phone: "M7 3h10v18H7zM11 18h2",
   microphone: "M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3",
 };
+
+// Point along the reading direction, so they turn around in Arabic.
+const TURNING = new Set<string>(["left", "right"]);
 
 const LINES = new Set<string>([
   "left",
@@ -23,13 +27,14 @@ const LINES = new Set<string>([
   "download",
   "share",
   "sync",
+  "globe",
   "phone",
   "microphone",
 ]);
 
 export default function Icon({ name }: { name: keyof typeof PATHS }) {
   return (
-    <svg className={LINES.has(name) ? "icon lines" : "icon"} viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={`icon${LINES.has(name) ? " lines" : ""}${TURNING.has(name) ? " turning" : ""}`} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );

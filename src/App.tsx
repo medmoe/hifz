@@ -9,6 +9,7 @@ import {
   loadProfiles,
   progressKey,
   rememberPerson,
+  renameUnused,
   saveProfiles,
   settingsKey,
   type Profile,
@@ -28,6 +29,7 @@ import { createListener } from "./solo/listener";
 import SoloScreen from "./solo/SoloScreen";
 import SurahScreen from "./SurahScreen";
 import { onNews, personRemoved, sendEverything, syncSoon } from "./sync";
+import { useText } from "./text";
 import Treasure from "./Treasure";
 
 const player = new Player(DEFAULTS);
@@ -90,6 +92,8 @@ export default function App() {
     };
   });
 
+  const onLanguage = () => update(renameUnused(profiles));
+
   function choose(id: string | null) {
     if (id !== personId) player.reset(DEFAULTS);
     setPersonId(id);
@@ -137,11 +141,21 @@ export default function App() {
           // When asked on opening, go on to the screen that was opened.
           if (screen === "people") replace("");
         }}
+        onLanguage={onLanguage}
         onBack={person ? () => replace("") : undefined}
       />
     );
   }
-  return <Personal key={person.id} profile={person} screen={screen} go={go} onBring={setCarried} />;
+  return (
+    <Personal
+      key={person.id}
+      profile={person}
+      screen={screen}
+      go={go}
+      onLanguage={onLanguage}
+      onBring={setCarried}
+    />
+  );
 }
 
 function loadSettings(key: string): Settings {
@@ -172,10 +186,12 @@ interface PersonalProps {
   profile: Profile;
   screen: Screen;
   go: (screen: Screen) => void;
+  onLanguage: () => void;
   onBring: (carried: Carried) => void;
 }
 
-function Personal({ profile, screen, go, onBring }: PersonalProps) {
+function Personal({ profile, screen, go, onLanguage, onBring }: PersonalProps) {
+  const t = useText();
   const progressAt = progressKey(profile.id);
   const settingsAt = settingsKey(profile.id);
   const [settings, setSettings] = useState(() => loadSettings(settingsAt));
@@ -262,8 +278,7 @@ function Personal({ profile, screen, go, onBring }: PersonalProps) {
     <>
       {!saved && (
         <p role="alert" className="alert">
-          Your progress could not be saved in this browser. It will be lost when you close the page.
-          Private browsing or full storage can cause this.
+          {t.notSaved}
         </p>
       )}
       {screen === "solo" ? (
@@ -309,6 +324,7 @@ function Personal({ profile, screen, go, onBring }: PersonalProps) {
           }}
           onContinue={() => go("surah")}
           onProfiles={() => go("people")}
+          onLanguage={onLanguage}
           onBring={onBring}
         />
       )}

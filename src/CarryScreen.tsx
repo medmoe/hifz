@@ -1,5 +1,7 @@
 import type { Carried } from "./carry";
 import { Avatar } from "./Gem";
+import LanguagePicker from "./LanguagePicker";
+import { useText } from "./text";
 
 interface Props {
   carried: Carried;
@@ -11,9 +13,13 @@ interface Props {
 /** Someone followed a link that brings progress along. Links can come from
  * anywhere, so it asks first. */
 export default function CarryScreen({ carried, failed, onAccept, onDecline }: Props) {
+  const t = useText();
   return (
     <main className="people">
-      <h1>Bring your progress here?</h1>
+      <header className="top">
+        <h1>{t.bringTitle}</h1>
+        <LanguagePicker />
+      </header>
       <ul>
         {carried.people.map(({ profile, progress }) => {
           const count = Object.values(progress).filter((r) => r.memorized).length;
@@ -21,30 +27,24 @@ export default function CarryScreen({ carried, failed, onAccept, onDecline }: Pr
             <li key={profile.id} className="person">
               <Avatar name={profile.name} color={profile.color} />
               <span>
-                {profile.name}
-                <small>
-                  {count} {count === 1 ? "ayah" : "ayat"} memorized
-                </small>
+                <bdi>{profile.name}</bdi>
+                <small>{t.memorized(count)}</small>
               </span>
             </li>
           );
         })}
       </ul>
-      <p>
-        From now on, use the app here. Progress that is already here is kept, and for
-        each ayah the newest entry counts.
-      </p>
+      <p>{t.bringHint}</p>
       {failed && (
         <p role="alert" className="alert">
-          Your progress could not be saved in this browser. Private browsing or full storage can
-          cause this. It is still safe where it came from.
+          {t.bringFailed}
         </p>
       )}
       <div className="confirm">
         <button className="big" onClick={onAccept}>
-          Bring it here
+          {t.bring}
         </button>
-        <button onClick={onDecline}>No, thank you</button>
+        <button onClick={onDecline}>{t.noThanks}</button>
       </div>
     </main>
   );

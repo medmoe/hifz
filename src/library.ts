@@ -2,6 +2,7 @@
 // ayat of a session can be saved beforehand.
 import type { Voice } from "./session";
 import { createStore } from "./store";
+import { text } from "./text";
 import type { Timings } from "./timings";
 import { clipUrl } from "./track";
 
@@ -76,8 +77,8 @@ export class Library {
     } catch (e) {
       const full = e instanceof DOMException && e.name === "QuotaExceededError";
       error = full
-        ? "There is not enough space on this device."
-        : "Not everything could be downloaded. Check your connection.";
+        ? text().errors.noSpace
+        : text().errors.notAllDownloaded;
     }
     if (this.job !== job) return; // stopped, or replaced by another download
     job.abort();
@@ -147,7 +148,7 @@ async function download(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
     signal?.throwIfAborted();
     if (delay) await wait(delay);
   }
-  throw new Error("The recitation could not be downloaded. Check your connection.");
+  throw new Error(text().errors.notDownloaded);
 }
 
 /** How many of these ayat are here in all of these voices. */

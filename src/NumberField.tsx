@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { onlyDigits } from "./digits";
+import { useText } from "./text";
 
 interface Props {
   label: string;
@@ -9,6 +11,7 @@ interface Props {
 }
 
 export default function NumberField({ label, value, min = 1, max, onChange }: Props) {
+  const t = useText();
   // While typing, the text may be empty or out of range; it settles on leaving.
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -23,7 +26,7 @@ export default function NumberField({ label, value, min = 1, max, onChange }: Pr
       <span>{label}</span>
       <div className="stepper">
         <button
-          aria-label={`${label}: less`}
+          aria-label={t.less(label)}
           disabled={value <= min}
           onClick={() => onChange(value - 1)}
         >
@@ -34,12 +37,12 @@ export default function NumberField({ label, value, min = 1, max, onChange }: Pr
           inputMode="numeric"
           value={draft ?? value}
           onFocus={(e) => e.target.select()}
-          onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))}
+          onChange={(e) => setDraft(onlyDigits(e.target.value))}
           onBlur={commit}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
         <button
-          aria-label={`${label}: more`}
+          aria-label={t.more(label)}
           disabled={value >= max}
           onClick={() => onChange(value + 1)}
         >

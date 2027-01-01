@@ -4,9 +4,11 @@ import Dialog from "./Dialog";
 import Icon from "./Icon";
 import { installOffer, isInstalled, isIPhone } from "./homeScreen";
 import { useStore } from "./store";
+import { useText } from "./text";
 
 /** Offers to install the app where that is possible. */
 export default function Install() {
+  const t = useText();
   const offer = useStore(installOffer);
   const [open, setOpen] = useState(false);
   if (isInstalled() || (!offer && !isIPhone())) return null;
@@ -22,8 +24,8 @@ export default function Install() {
       <button className="session install" onClick={install}>
         <Icon name="phone" />
         <span>
-          Put Hifz on your Home Screen
-          <small>It opens like an app, also without a connection</small>
+          {t.install}
+          <small>{t.installHint}</small>
         </span>
         <Icon name="right" />
       </button>
@@ -33,6 +35,7 @@ export default function Install() {
 }
 
 function IPhoneDialog({ onClose }: { onClose: () => void }) {
+  const t = useText();
   const [copied, setCopied] = useState<"" | "yes" | "no">("");
 
   function copy() {
@@ -44,25 +47,24 @@ function IPhoneDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog title="On your Home Screen" onClose={onClose}>
+    <Dialog title={t.installTitle} onClose={onClose}>
       <ol className="steps">
         <li>
-          Your progress does not move by itself. Copy it first:
+          {t.copyFirst}
           <button className="big" onClick={copy}>
-            Copy my progress
+            {t.copy}
           </button>
           <span role="status">
-            {copied === "yes" && "Copied. Do not copy anything else before the last step."}
-            {copied === "no" && "Copying did not work. Allow it when asked, then try again."}
+            {copied === "yes" && t.copied}
+            {copied === "no" && t.notCopied}
           </span>
         </li>
         <li>
-          Tap the Share button of the browser <Icon name="share" />, then “Add to Home Screen”.
+          {t.tapShare(<Icon name="share" />)}
         </li>
-        <li>Open Hifz from your Home Screen and tap “Paste my progress”.</li>
+        <li>{t.tapPaste}</li>
       </ol>
-      <p className="hint">From then on use the app on your Home Screen: each keeps its own progress, unless you sign
-        in on both.</p>
+      <p className="hint">{t.installAfter}</p>
     </Dialog>
   );
 }

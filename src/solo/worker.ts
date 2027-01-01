@@ -3,6 +3,7 @@
 import type { FromWorker, ToWorker } from "./messages";
 import { RATE, TinyAsr } from "./tinyasr";
 
+// Known problems are sent as a key of `errors` in src/text.
 const send = (message: FromWorker) => postMessage(message);
 const PIECE = 0.2 * RATE;
 
@@ -17,7 +18,7 @@ async function download(url: string, onProgress?: (loaded: number, total: number
   const type = response.headers.get("content-type") ?? "";
   // Some servers answer a missing file with a page.
   if (!response.ok || !response.body || type.includes("html")) {
-    throw new Error("The voice recognition files could not be downloaded.");
+    throw new Error("noVoiceFiles");
   }
   const total = Number(response.headers.get("content-length")) || 0;
   let loaded = 0;
@@ -43,7 +44,7 @@ async function compile(base: string): Promise<[WebAssembly.Module, string]> {
     // The faster build uses instructions that not every browser has.
     if (WebAssembly.validate(bytes)) return [await WebAssembly.compile(bytes), build];
   }
-  throw new Error("This browser is too old for voice recognition.");
+  throw new Error("oldBrowser");
 }
 
 async function load(base: string) {

@@ -1,7 +1,8 @@
 import Dialog from "./Dialog";
 import NumberField from "./NumberField";
-import { MAX_REPEATS, VOICE_NAMES, VOICES, type Settings } from "./session";
+import { MAX_REPEATS, VOICES, type Settings } from "./session";
 import { SURAHS } from "./surahs";
+import { useText } from "./text";
 
 interface Props {
   settings: Settings;
@@ -11,11 +12,12 @@ interface Props {
 }
 
 export default function SessionDialog({ settings, active, onChange, onClose }: Props) {
+  const t = useText();
   const { ayat } = SURAHS[settings.surah - 1];
   return (
-    <Dialog title="My session" onClose={onClose}>
+    <Dialog title={t.mySession} onClose={onClose}>
       <fieldset className="choice">
-        <legend>Reciter</legend>
+        <legend>{t.reciter}</legend>
         {(["both", ...VOICES] as const).map((reciter) => (
           <label key={reciter}>
             <input
@@ -24,43 +26,43 @@ export default function SessionDialog({ settings, active, onChange, onClose }: P
               checked={settings.reciter === reciter}
               onChange={() => onChange({ reciter })}
             />
-            {reciter === "both" ? "Both" : VOICE_NAMES[reciter]}
+            {reciter === "both" ? t.both : t.voices[reciter]}
           </label>
         ))}
       </fieldset>
       {settings.reciter === "both" && settings.repeats > 1 && (
         <p className="hint">
-          Al-Husary gets quieter each time, and the last time you recite in his place.
+          {t.fadeHint}
         </p>
       )}
       <NumberField
-        label="First ayah"
+        label={t.firstAyah}
         value={settings.first}
         max={ayat}
         onChange={(first) => onChange({ first })}
       />
       <NumberField
-        label="Number of ayat"
+        label={t.count}
         value={settings.count}
         max={ayat - settings.first + 1}
         onChange={(count) => onChange({ count })}
       />
       <NumberField
-        label="Repeat the range"
+        label={t.repeats}
         value={settings.repeats}
         max={MAX_REPEATS}
         onChange={(repeats) => onChange({ repeats })}
       />
       <NumberField
-        label="Repeat each ayah"
+        label={t.each}
         value={settings.each}
         max={MAX_REPEATS}
         onChange={(each) => onChange({ each })}
       />
       <label className="field">
         <span>
-          Cumulative
-          <small>1, then 1-2, then 1-2-3</small>
+          {t.cumulative}
+          <small>{t.cumulativeHint}</small>
         </span>
         <input
           type="checkbox"
@@ -70,8 +72,8 @@ export default function SessionDialog({ settings, active, onChange, onClose }: P
       </label>
       <label className="field">
         <span>
-          My turn
-          <small>Silence after each ayah to recite alone</small>
+          {t.myTurn}
+          <small>{t.myTurnHint}</small>
         </span>
         <input
           type="checkbox"
@@ -81,7 +83,7 @@ export default function SessionDialog({ settings, active, onChange, onClose }: P
       </label>
       {active && (
         <p className="hint">
-          New ayat or cumulative mode start over. A new reciter takes over at once. Other changes begin with the next pass.
+          {t.changeHint}
         </p>
       )}
     </Dialog>

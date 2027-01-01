@@ -88,7 +88,7 @@ export async function requestCode(email: string) {
 
 export async function signIn(code: string) {
   const email = pendingEmail();
-  if (!email) throw new CloudError("failed", "Please ask for a new code.");
+  if (!email) throw new CloudError("failed", "askNewCode");
   const { id, session } = await checkCode(email, code);
   const old = loadAccount();
   saveAccount(
@@ -106,7 +106,7 @@ export async function answer(answers: Record<string, string | null>) {
   for (const [id, known] of Object.entries(answers)) {
     const person = syncState.get().family.find((p) => p.id === known);
     if (person && !replacePerson(id, person)) {
-      throw new CloudError("failed", "There is not enough space on this device.");
+      throw new CloudError("failed", "noSpace");
     }
   }
   change({ linked: true });
@@ -120,10 +120,7 @@ export async function signOut(removeProgress: boolean) {
   if (removeProgress) {
     await syncNow();
     if (syncState.get().status !== "done" || syncState.get().questions.length) {
-      throw new CloudError(
-        "failed",
-        "Your newest progress could not be sent, so nothing was removed. Check your connection.",
-      );
+      throw new CloudError("failed", "notSent");
     }
   }
   forgetAccount();
@@ -261,7 +258,7 @@ async function withAccess<T>(work: (access: string) => Promise<T>): Promise<T> {
   const { id, session } = loadAccount() ?? {};
   // Meanwhile someone may have signed out, or in with another address.
   const keep = (next: Session | null) => loadAccount()?.id === id && change({ session: next });
-  if (!session) throw new CloudError("denied", "Please sign in again.");
+  if (!session) throw new CloudError("denied", "signInAgain");
   if (session.expiresAt - Date.now() > 60_000) {
     try {
       return await work(session.access);

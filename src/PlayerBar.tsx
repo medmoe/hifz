@@ -1,15 +1,15 @@
 import Icon from "./Icon";
 import type { Player, PlayerState } from "./player";
-import { VOICE_NAMES } from "./session";
+import { useText, type Text } from "./text";
 
-function statusLine({ status, segment, passes, error }: PlayerState): [string, string] {
-  if (status === "error") return ["Playback stopped", error];
-  if (status === "finished") return ["Session complete", "Press play to go again"];
-  if (status === "idle") return ["Ready", "Press play to listen"];
-  if (!segment || status === "loading") return ["Loading the recitation…", ""];
+function statusLine(t: Text, { status, segment, passes, error }: PlayerState): [string, string] {
+  if (status === "error") return [t.stopped, error];
+  if (status === "finished") return [t.sessionComplete, t.playAgain];
+  if (status === "idle") return [t.ready, t.pressPlay];
+  if (!segment || status === "loading") return [t.loading, ""];
   const { step, kind, gain } = segment;
-  const voice = kind === "turn" || !gain ? "Your turn: recite alone" : VOICE_NAMES[kind];
-  return [`Ayah ${step.ayah} · ${voice}`, `Pass ${step.pass} of ${passes}`];
+  const voice = kind === "turn" || !gain ? t.yourTurn : t.voices[kind];
+  return [t.nowPlaying(step.ayah, voice), t.pass(step.pass, passes)];
 }
 
 interface Props {
@@ -19,7 +19,8 @@ interface Props {
 }
 
 export default function PlayerBar({ player, state, onStart }: Props) {
-  const [headline, detail] = statusLine(state);
+  const t = useText();
+  const [headline, detail] = statusLine(t, state);
   const { status } = state;
   const active = status === "playing" || status === "paused";
   return (
@@ -28,22 +29,25 @@ export default function PlayerBar({ player, state, onStart }: Props) {
         <strong>{headline}</strong>
         <span>{detail}</span>
       </div>
-      <button aria-label="Previous ayah" disabled={!active} onClick={() => player.jump(-1)}>
-        <Icon name="previous" />
-      </button>
-      <button
-        className="play"
-        aria-label={status === "playing" ? "Pause" : status === "loading" ? "Stop loading" : "Play"}
-        onClick={() => {
-          if (status !== "playing" && status !== "loading" && onStart()) return;
-          player.toggle();
-        }}
-      >
-        <Icon name={status === "playing" ? "pause" : status === "loading" ? "stop" : "play"} />
-      </button>
-      <button aria-label="Next ayah" disabled={!active} onClick={() => player.jump(1)}>
-        <Icon name="next" />
-      </button>
+      {/* Like on any player, next points to the right in every language. */}
+      <div className="controls" dir="ltr">
+        <button aria-label={t.previousAyah} disabled={!active} onClick={() => player.jump(-1)}>
+          <Icon name="previous" />
+        </button>
+        <button
+          className="play"
+          aria-label={status === "playing" ? t.pause : status === "loading" ? t.stopLoading : t.play}
+          onClick={() => {
+            if (status !== "playing" && status !== "loading" && onStart()) return;
+            player.toggle();
+          }}
+        >
+          <Icon name={status === "playing" ? "pause" : status === "loading" ? "stop" : "play"} />
+        </button>
+        <button aria-label={t.nextAyah} disabled={!active} onClick={() => player.jump(1)}>
+          <Icon name="next" />
+        </button>
+      </div>
     </div>
   );
 }

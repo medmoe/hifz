@@ -13,7 +13,7 @@ import {
   type Settings,
   type Step,
 } from "./session";
-import { SURAHS } from "./surahs";
+import { text } from "./text";
 import {
   buildTrack,
   partLength,
@@ -61,7 +61,7 @@ export class Player {
     audio.addEventListener("timeupdate", () => this.follow());
     audio.addEventListener("ended", () => this.track && void this.advance());
     audio.addEventListener("error", () => {
-      if (this.track) this.fail(new Error("This device could not play the recitation."));
+      if (this.track) this.fail(new Error(text().errors.cannotPlay));
     });
     if ("mediaSession" in navigator) {
       const session = navigator.mediaSession;
@@ -297,8 +297,8 @@ export class Player {
     const { surah, first, count } = this.settings;
     const { pass } = this.track.segments[0].step;
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${SURAHS[surah - 1].name} ${first}${count > 1 ? `-${lastAyah(this.settings)}` : ""}`,
-      artist: `Pass ${pass} of ${this.track.passes}`,
+      title: `${text().surah(surah)} ${first}${count > 1 ? `-${lastAyah(this.settings)}` : ""}`,
+      artist: text().pass(pass, this.track.passes),
       album: "Hifz",
     });
   }

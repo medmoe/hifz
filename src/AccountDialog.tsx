@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { CloudError } from "./cloud";
+import { CloudError, type Problem } from "./cloud";
+import { onlyDigits } from "./digits";
 import Dialog from "./Dialog";
 import { Avatar } from "./Gem";
 import Icon from "./Icon";
@@ -17,26 +18,28 @@ import {
   syncState,
   type SyncState,
 } from "./sync";
+import { useText, type Text } from "./text";
 
-function describe({ email, status, questions, syncedAt }: SyncState): string {
-  if (!email) return pendingEmail() ? "Enter your code" : "Sign in to sync them";
-  if (status === "ended") return "Please sign in again";
-  if (questions.length) return "One more question";
-  if (status === "busy") return "Syncing…";
-  if (status === "offline") return "Will sync when there is a connection";
-  if (status === "failed") return "Syncing did not work, it will be tried again";
-  return syncedAt ? `Synced ${when(syncedAt)}` : "Signed in";
+function describe(t: Text, { email, status, questions, syncedAt }: SyncState): string {
+  if (!email) return pendingEmail() ? t.enterCode : t.signInToSync;
+  if (status === "ended") return t.signInAgain;
+  if (questions.length) return t.oneQuestion;
+  if (status === "busy") return t.syncing;
+  if (status === "offline") return t.syncLater;
+  if (status === "failed") return t.syncFailed;
+  return syncedAt ? when(t, syncedAt) : t.signedIn;
 }
 
-function when(time: number): string {
+function when(t: Text, time: number): string {
   const date = new Date(time);
   return date.toDateString() === new Date().toDateString()
-    ? `today at ${date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-    : `on ${date.toLocaleDateString()}`;
+    ? t.syncedToday(date.toLocaleTimeString(t.locale, { hour: "2-digit", minute: "2-digit" }))
+    : t.syncedOn(date.toLocaleDateString(t.locale));
 }
 
 /** The button on the dashboard, with everything behind it. */
 export default function Account({ fresh }: { fresh: boolean }) {
+  const t = useText();
   const state = useStore(syncState);
   const [open, setOpen] = useState(false);
   const invite = fresh && !state.email && !pendingEmail();
@@ -45,8 +48,8 @@ export default function Account({ fresh }: { fresh: boolean }) {
       <button className="session account" onClick={() => setOpen(true)}>
         <Icon name="sync" />
         <span>
-          {invite ? "Already using Hifz on another device?" : "Your gems on all your devices"}
-          <small>{invite ? "Sign in to bring your progress here" : describe(state)}</small>
+          {invite ? t.accountInvite : t.account}
+          <small>{invite ? t.accountInviteHint : describe(t, state)}</small>
         </span>
         <Icon name="right" />
       </button>
@@ -57,26 +60,28 @@ export default function Account({ fresh }: { fresh: boolean }) {
 
 /** Runs something that can fail, one at a time, and says what went wrong. */
 function useTask() {
+  const t = useText();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Problem | "">("");
   async function run(work: () => Promise<void>) {
     setBusy(true);
     setError("");
     try {
       await work();
     } catch (e) {
-      setError(e instanceof CloudError ? e.message : "That did not work. Please try again.");
+      setError(e instanceof CloudError ? e.problem : "unknown");
     } finally {
       setBusy(false);
     }
   }
-  return { busy, run, error: error && <p role="alert">{error}</p> };
+  return { busy, run, error: error && <p role="alert">{t.errors[error]}</p> };
 }
 
 function AccountDialog({ state, onClose }: { state: SyncState; onClose: () => void }) {
+  const t = useText();
   const signedIn = state.email && state.status !== "ended";
   return (
-    <Dialog title="All your devices" onClose={onClose}>
+    <Dialog title={t.allDevices} onClose={onClose}>
       <div className="offline">
         {!signedIn ? (
           <SignIn suggested={state.email ?? ""} />
@@ -92,6 +97,7 @@ function AccountDialog({ state, onClose }: { state: SyncState; onClose: () => vo
 }
 
 function SignIn({ suggested }: { suggested: string }) {
+  const t = useText();
   const [sentTo, setSentTo] = useState(pendingEmail);
   const [email, setEmail] = useState(suggested);
   const [code, setCode] = useState("");
@@ -109,21 +115,18 @@ function SignIn({ suggested }: { suggested: string }) {
 
   function check(e: FormEvent) {
     e.preventDefault();
-    void run(() => signIn(code.replace(/\D/g, "")));
+    void run(() => signIn(onlyDigits(code)));
   }
 
   if (!sentTo) {
     return (
       <form onSubmit={send}>
-        <p>
-          Sign in on each of your devices with the same email address, and everyone’s progress is the
-          same on all of them. One address is enough for the whole family. There is no password: you
-          get a code by email.
-        </p>
+        <p>{t.signInWhy}</p>
         <label>
-          Email address
+          {t.email}
           <input
             className="name"
+            dir="ltr"
             type="email"
             autoComplete="email"
             required
@@ -133,21 +136,20 @@ function SignIn({ suggested }: { suggested: string }) {
         </label>
         {error}
         <button className="big" disabled={busy}>
-          {busy ? "Sending…" : "Send me a code"}
+          {busy ? t.sending : t.sendCode}
         </button>
-        <p className="hint">This will sync: {names.join(", ")}.</p>
+        <p className="hint">{t.willSync(t.names(names))}</p>
       </form>
     );
   }
   return (
     <form onSubmit={check}>
-      <p>
-        We sent a code to <strong>{sentTo}</strong>. It can take a minute. Look in the spam folder too.
-      </p>
+      <p>{t.codeSent(<strong dir="ltr">{sentTo}</strong>)}</p>
       <label>
-        Code
+        {t.code}
         <input
           className="name"
+          dir="ltr"
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={12}
@@ -156,8 +158,8 @@ function SignIn({ suggested }: { suggested: string }) {
         />
       </label>
       {error}
-      <button className="big" disabled={busy || code.replace(/\D/g, "").length < 6}>
-        {busy ? "Signing in…" : "Sign in"}
+      <button className="big" disabled={busy || onlyDigits(code).length < 6}>
+        {busy ? t.signingIn : t.signIn}
       </button>
       <button
         type="button"
@@ -170,7 +172,7 @@ function SignIn({ suggested }: { suggested: string }) {
           setSentTo(null);
         }}
       >
-        Send a new code or change the address
+        {t.newCode}
       </button>
     </form>
   );
@@ -179,6 +181,7 @@ function SignIn({ suggested }: { suggested: string }) {
 /** People with progress on this device may be in the account already, under
  * another name or even the same one. */
 function Questions({ questions, family }: { questions: Profile[]; family: Profile[] }) {
+  const t = useText();
   const [answers, setAnswers] = useState<Record<string, string | null>>({});
   const { busy, run, error } = useTask();
   return (
@@ -188,10 +191,10 @@ function Questions({ questions, family }: { questions: Profile[]; family: Profil
         void run(() => answer(answers));
       }}
     >
-      <p>You are signed in. Who are the people on this device?</p>
+      <p>{t.whoIsHere}</p>
       {questions.map((person) => (
         <fieldset key={person.id} className="choice">
-          <legend>{person.name} on this device is</legend>
+          <legend>{t.personIs(person.name)}</legend>
           {[...family, null].map((known) => (
             <label key={known?.id ?? ""}>
               <input
@@ -200,69 +203,67 @@ function Questions({ questions, family }: { questions: Profile[]; family: Profil
                 checked={answers[person.id] === (known?.id ?? null)}
                 onChange={() => setAnswers({ ...answers, [person.id]: known?.id ?? null })}
               />
-              {known ? known.name : "Someone new"}
+              {known ? <bdi>{known.name}</bdi> : t.someoneNew}
             </label>
           ))}
         </fieldset>
       ))}
-      <p className="hint">The progress of the same person is put together. Nothing is lost.</p>
+      <p className="hint">{t.putTogether}</p>
       {error}
       <button className="big" disabled={busy || questions.some((q) => !(q.id in answers))}>
-        Continue
+        {t.continue}
       </button>
     </form>
   );
 }
 
 function SignedIn({ state }: { state: SyncState }) {
+  const t = useText();
   const [asking, setAsking] = useState<"" | "leave" | "delete">("");
   const { busy, run, error } = useTask();
   return (
     <>
       <p>
-        Signed in as <strong>{state.email}</strong>.
-        <small role="status">{describe(state)}</small>
+        {t.signedInAs(<strong dir="ltr">{state.email}</strong>)}
+        <small role="status">{describe(t, state)}</small>
       </p>
       <ul className="family">
         {loadProfiles().list.map((p) => (
           <li key={p.id}>
-            <Avatar name={p.name} color={p.color} /> {p.name}
+            <Avatar name={p.name} color={p.color} /> <bdi>{p.name}</bdi>
           </li>
         ))}
       </ul>
       {asking === "" && (
         <>
           <button className="big" disabled={state.status === "busy"} onClick={() => void syncNow()}>
-            Sync now
+            {t.syncNow}
           </button>
-          <button onClick={() => setAsking("leave")}>Sign out</button>
+          <button onClick={() => setAsking("leave")}>{t.signOut}</button>
           <button className="quiet" onClick={() => setAsking("delete")}>
-            Delete the account
+            {t.deleteAccount}
           </button>
         </>
       )}
       {asking === "leave" && (
         <div className="confirm" role="alert">
-          <p>Should the progress stay on this device? It stays in your account either way.</p>
+          <p>{t.signOutQuestion}</p>
           <button disabled={busy} onClick={() => void run(() => signOut(false))}>
-            Sign out and keep it here
+            {t.signOutKeep}
           </button>
           <button disabled={busy} onClick={() => void run(() => signOut(true))}>
-            Sign out and remove it from here
+            {t.signOutRemove}
           </button>
-          <button onClick={() => setAsking("")}>Stay signed in</button>
+          <button onClick={() => setAsking("")}>{t.staySignedIn}</button>
         </div>
       )}
       {asking === "delete" && (
         <div className="confirm" role="alert">
-          <p>
-            Delete the account with everything stored online? Syncing stops on all devices. The
-            progress on each device stays there.
-          </p>
+          <p>{t.deleteAccountQuestion}</p>
           <button disabled={busy} onClick={() => void run(deleteAccount)}>
-            Delete the account
+            {t.deleteAccount}
           </button>
-          <button onClick={() => setAsking("")}>Keep it</button>
+          <button onClick={() => setAsking("")}>{t.keepAccount}</button>
         </div>
       )}
       {error}
@@ -271,20 +272,12 @@ function SignedIn({ state }: { state: SyncState }) {
 }
 
 function Privacy() {
+  const t = useText();
   return (
     <details>
-      <summary>What is stored online?</summary>
-      <p>
-        Only if you sign in: your email address, the names and jewels of the people in the app, and
-        which ayat each of them memorized and reviewed, and when. Never your voice. It is used for
-        syncing only.
-      </p>
-      <p>
-        It is stored by <a href="https://supabase.com/privacy">Supabase</a>. The emails with the
-        codes are sent by <a href="https://www.mailjet.com/legal/privacy-policy/">Mailjet</a>. First
-        names or nicknames are enough. Deleting the account deletes all of it from the app’s
-        database right away.
-      </p>
+      <summary>{t.whatIsStored}</summary>
+      <p>{t.stored}</p>
+      <p>{t.storedWhere()}</p>
     </details>
   );
 }

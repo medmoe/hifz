@@ -1,6 +1,7 @@
 // Fetches and decodes recitations, keeping only what is needed soon.
 import { library } from "./library";
 import type { Voice } from "./session";
+import { text } from "./text";
 import { clipUrl, decode, SAMPLE_RATE } from "./track";
 
 const MAX_DECODED = 10 * 60 * SAMPLE_RATE; // samples, about 40 MB
@@ -23,7 +24,7 @@ export class Clips {
     if (!samples) {
       // A damaged file is fetched once more.
       samples = (await this.read(url)) ?? (await this.read(url));
-      if (!samples) throw new Error("This recitation is damaged. Please try again later.");
+      if (!samples) throw new Error(text().errors.damaged);
     }
     this.decoded.delete(url);
     this.decoded.set(url, samples);

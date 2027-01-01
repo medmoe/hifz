@@ -3,14 +3,14 @@ import { CUTS, FINE } from "./cuts";
 import { EMPTY, mix, shade, type Rgb } from "./mosaic";
 import { SURAHS } from "./surahs";
 
-export const JEWELS: { name: string; color: Rgb }[] = [
-  { name: "Ruby", color: [240, 72, 104] },
-  { name: "Amber", color: [250, 150, 50] },
-  { name: "Emerald", color: [38, 194, 129] },
-  { name: "Turquoise", color: [44, 200, 214] },
-  { name: "Sapphire", color: [74, 134, 255] },
-  { name: "Amethyst", color: [170, 104, 246] },
-  { name: "Rose", color: [250, 118, 190] },
+export const JEWELS: { color: Rgb }[] = [
+  { color: [240, 72, 104] }, // Ruby
+  { color: [250, 150, 50] }, // Amber
+  { color: [38, 194, 129] }, // Emerald
+  { color: [44, 200, 214] }, // Turquoise
+  { color: [74, 134, 255] }, // Sapphire
+  { color: [170, 104, 246] }, // Amethyst
+  { color: [250, 118, 190] }, // Rose
 ];
 
 export const jewelOf = (surah: number) => (surah * 3) % JEWELS.length;
@@ -63,15 +63,14 @@ const FIRST_IN_JUZ = [
   1, 0, 3, 4, 0, 5, 6, 7, 8, 9, 10, 12, 13, 15, 17, 19, 21, 23, 26, 28, 30, 34, 37, 40, 42, 46, 52,
   58, 67, 78,
 ];
-const KNOWN_AS: Record<number, string> = { 29: " (Tabarak)", 30: " (Amma)" };
 
 /** The surahs that begin in each juz. Most people start with the short ones,
  * so the last juz comes first. */
-export const JUZ: { title: string; surahs: number[] }[] = FIRST_IN_JUZ.flatMap((first, i) => {
+export const JUZ: { first: number; last: number; surahs: number[] }[] = FIRST_IN_JUZ.flatMap((first, i) => {
   if (!first) return [];
   const juz = i + 1;
   const end = FIRST_IN_JUZ.slice(juz).find(Boolean) ?? 115;
-  const title = FIRST_IN_JUZ[juz] === 0 ? `Juz ${juz}-${juz + 1}` : `Juz ${juz}`;
+  const last = FIRST_IN_JUZ[juz] === 0 ? juz + 1 : juz;
   const surahs = Array.from({ length: end - first }, (_, k) => end - 1 - k);
-  return [{ title: title + (KNOWN_AS[juz] ?? ""), surahs }];
+  return [{ first: juz, last, surahs }];
 }).reverse();

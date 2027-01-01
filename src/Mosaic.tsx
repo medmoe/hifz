@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 import { buildTiles, css, EMPTY, mix, shade, SIZE, star, tileColor, type Point } from "./mosaic";
 import { ayahKey, fade, type Progress } from "./progress";
+import { useText } from "./text";
 
 const MARGIN = 6;
 const VIEW = SIZE + MARGIN;
@@ -9,7 +10,6 @@ const path = (points: Point[]) =>
 
 interface Props {
   surah: number;
-  name: string;
   count: number;
   progress: Progress;
   now: number;
@@ -21,7 +21,8 @@ interface Props {
 }
 
 export default memo(function Mosaic(props: Props) {
-  const { surah, name, count, progress, now, first, last, selected, playing, onSelect } = props;
+  const t = useText();
+  const { surah, count, progress, now, first, last, selected, playing, onSelect } = props;
   const { tiles, inner } = useMemo(() => buildTiles(count), [count]);
   const records = tiles.map((_, i) => progress[ayahKey(surah, i + 1)]);
   const memorized = records.filter((r) => r?.memorized).length;
@@ -32,7 +33,7 @@ export default memo(function Mosaic(props: Props) {
       className="mosaic"
       viewBox={`${-VIEW} ${-VIEW} ${VIEW * 2} ${VIEW * 2}`}
       role="img"
-      aria-label={`${name}: ${memorized} of ${count} ayat memorized`}
+      aria-label={t.mosaic(t.surah(surah), memorized, count)}
     >
       {tiles.map((tile, i) => {
         const [bottom, right, top, left] = tile;

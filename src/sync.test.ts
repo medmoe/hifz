@@ -190,7 +190,7 @@ test("a wrong code is explained, and the right one still works", async () => {
   const phone = new Device();
   const sync = await phone.use();
   await sync.requestCode(EMAIL);
-  await expect(sync.signIn("000000")).rejects.toThrow(/not right/);
+  await expect(sync.signIn("000000")).rejects.toThrow("wrongCode");
   // The app is often reloaded while the user looks for the code.
   const again = await phone.use();
   expect(again.pendingEmail()).toBe(EMAIL);
@@ -226,7 +226,7 @@ test("signing out keeps the progress here, or takes it away if asked", async () 
   await phone.use();
   mark("Yusuf", "112:2");
   cloud.online = false;
-  await expect(phone.sync.signOut(true)).rejects.toThrow(/connection/);
+  await expect(phone.sync.signOut(true)).rejects.toThrow("notSent");
   expect(knows("Yusuf")).toEqual(["112:1", "112:2"]);
   cloud.online = true;
   await phone.sync.signOut(true); // sends what is new first

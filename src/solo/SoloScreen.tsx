@@ -9,6 +9,7 @@ import { loadText, splitBasmala, type QuranText } from "../quran";
 import { useScrollAlong } from "../scrollAlong";
 import { lastAyah, type Settings } from "../session";
 import { SURAHS } from "../surahs";
+import { text as textNow, useText, type Text } from "../text";
 import { isWord } from "../timings";
 import { CONGRATULATIONS_SECONDS, congratulations } from "./congratulations";
 import type { CreateListener, Listener } from "./listener";
@@ -29,10 +30,11 @@ interface Props {
 }
 
 export default function SoloScreen(props: Props) {
+  const t = useText();
   const { settings, progress, now, createListener } = props;
   const { surah, first } = settings;
   const last = lastAyah(settings);
-  const { name, ayat } = SURAHS[surah - 1];
+  const { ayat } = SURAHS[surah - 1];
   const secure = window.isSecureContext;
 
   const listener = useRef<Listener | null>(null);
@@ -119,7 +121,7 @@ export default function SoloScreen(props: Props) {
     let wanted = true;
     loadText().then(
       (t) => wanted && setText(t),
-      () => wanted && onError("The Arabic text did not load."),
+      () => wanted && onError(textNow().noText),
     );
     return () => {
       wanted = false;
@@ -177,13 +179,13 @@ export default function SoloScreen(props: Props) {
   const retrying = !picked && again ? again.ayah : undefined;
   const startLabel =
     retrying !== undefined
-      ? `Try ayah ${retrying} again`
+      ? t.tryAyah(retrying)
       : current === null
-        ? "Recite again"
+        ? t.reciteAgain
         : current === first
-          ? "Start reciting"
-          : `Go on from ayah ${current}`;
-  const [headline, detail] = statusLine(phase, currentLine, lines);
+          ? t.startReciting
+          : t.goOn(current);
+  const [headline, detail] = statusLine(t, phase, currentLine, lines);
   const recitedAll = lines.length === ayat && lines.every((l) => l.status === "done");
   const won =
     phase === "ready" && !celebrated && (recitedAll || (complete && !wasComplete));
@@ -204,12 +206,12 @@ export default function SoloScreen(props: Props) {
   return (
     <main className="solo">
       <header className="top">
-        <button className="round" aria-label="Back to the surah" onClick={props.onBack}>
+        <button className="round" aria-label={t.soloBack} onClick={props.onBack}>
           <Icon name="left" />
         </button>
         <h1>
-          {name}
-          <small>From memory, {first === last ? `ayah ${first}` : `ayat ${first} to ${last}`}</small>
+          {t.surah(surah)}
+          <small>{t.soloRange(first, last)}</small>
         </h1>
       </header>
 
@@ -226,7 +228,6 @@ export default function SoloScreen(props: Props) {
           <div className="solo-dome">
             <Mosaic
               surah={surah}
-              name={name}
               count={ayat}
               progress={progress}
               now={now}
@@ -239,7 +240,7 @@ export default function SoloScreen(props: Props) {
             {sparkles > 0 && <Sparkles key={sparkles} />}
           </div>
 
-          <section className="page" aria-label="Recitation">
+          <section className="page" aria-label={t.recitation}>
             <div ref={page}>
               {text &&
                 lines.map((line) => (
@@ -259,12 +260,10 @@ export default function SoloScreen(props: Props) {
 
       <footer>
         <p>
-          This checks the words only, not vowels or tajweed: for those, recite to a teacher. Your
-          voice stays on this device and is not saved.
+          {t.wordsOnly}
         </p>
         <p>
-          Voice recognition: <a href="https://github.com/dkaraush/tinyasr">TinyASR</a> (Apache 2.0)
-          with <a href="https://github.com/snakers4/silero-vad">Silero VAD</a> (MIT).
+          {t.voiceCredits()}
         </p>
       </footer>
 
@@ -284,12 +283,12 @@ export default function SoloScreen(props: Props) {
                   redraw();
                 }}
               >
-                {currentLine.shown ? "Hide it and try again" : `Show ayah ${currentLine.ayah}`}
+                {currentLine.shown ? t.hide : t.show(currentLine.ayah)}
               </button>
             )}
             {phase === "reciting" ? (
               <button className="big" onClick={stop}>
-                Stop
+                {t.stop}
               </button>
             ) : phase === "failed" ? (
               <button
@@ -301,7 +300,7 @@ export default function SoloScreen(props: Props) {
                   setAttempt((n) => n + 1);
                 }}
               >
-                Try again
+                {t.tryAgain}
               </button>
             ) : (
               <button
@@ -310,10 +309,10 @@ export default function SoloScreen(props: Props) {
                 onClick={() => void start(retrying)}
               >
                 {phase === "loading"
-                  ? `Getting ready ${Math.round(loaded * 100)}%`
+                  ? t.gettingReady(Math.round(loaded * 100))
                   : phase === "ready"
                     ? startLabel
-                    : "One moment…"}
+                    : t.oneMoment}
               </button>
             )}
           </div>
@@ -333,18 +332,18 @@ export default function SoloScreen(props: Props) {
   );
 }
 
-function statusLine(phase: Phase, line: Line | undefined, lines: Line[]): [string, string] {
-  if (phase === "failed") return ["Voice recognition stopped", "Your progress is safe"];
+function statusLine(t: Text, phase: Phase, line: Line | undefined, lines: Line[]): [string, string] {
+  if (phase === "failed") return [t.soloFailed, t.safe];
   if (phase === "reciting" && line) {
     if (line.states.includes("missed")) {
-      return ["Try again", `A word is missing: recite ayah ${line.ayah} once more`];
+      return [t.tryAgain, t.wordMissing(line.ayah)];
     }
-    if (line.shown) return [`Ayah ${line.ayah}`, "Read it, then hide it and recite"];
-    return [`Ayah ${line.ayah}`, "I am listening"];
+    if (line.shown) return [t.ayah(line.ayah), t.readThenHide];
+    return [t.ayah(line.ayah), t.listening];
   }
   const done = lines.filter((l) => l.status === "done").length;
-  if (done) return [`${done} of ${lines.length}`, "recited from memory"];
-  return ["Recite from memory", "Each word appears when it is heard"];
+  if (done) return [t.of(done, lines.length), t.recitedCount];
+  return [t.fromMemory, t.soloHint];
 }
 
 /** The word to keep in view: the last one heard, or where to begin. */
@@ -367,16 +366,17 @@ interface AyahLineProps {
 }
 
 const AyahLine = memo(function AyahLine({ line, basmala, body, latest, onRetry }: AyahLineProps) {
+  const t = useText();
   const { ayah, status, states, shown } = line;
   const isVisible = (word: number) => shown || states[word] === "heard";
   let index = -1;
   return (
-    <div role="group" aria-label={`Ayah ${ayah}`} className="solo-ayah">
+    <div role="group" aria-label={t.ayah(ayah)} className="solo-ayah">
       <small>
-        Ayah {ayah}
-        {status === "done" && " ✓ from memory"}
+        {t.ayah(ayah)}
+        {status === "done" && ` ${t.doneFromMemory}`}
         {status === "again" && onRetry && (
-          <button onClick={() => onRetry(ayah)}>Try ayah {ayah} again</button>
+          <button onClick={() => onRetry(ayah)}>{t.tryAyah(ayah)}</button>
         )}
       </small>
       <div lang="ar" dir="rtl" className="quran">
@@ -407,20 +407,15 @@ const AyahLine = memo(function AyahLine({ line, basmala, body, latest, onRetry }
 });
 
 function SecureAddress() {
+  const t = useText();
   const [link] = useState(() => carryLink(location.hostname));
   return (
     <section className="card">
-      <h2>One step before you can recite</h2>
-      <p>
-        Phones only allow the microphone at a secure address, and this one is not. The app has a
-        secure address too. Your progress comes along, and stays here as well.
-      </p>
-      <p>
-        The phone may warn that it does not know the certificate. It was made by your own computer
-        at home.
-      </p>
+      <h2>{t.secureTitle}</h2>
+      <p>{t.secureWhy}</p>
+      <p>{t.secureWarning}</p>
       <a className="big link" href={link}>
-        Go there with my progress
+        {t.secureGo}
       </a>
     </section>
   );

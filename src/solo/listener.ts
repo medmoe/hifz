@@ -1,4 +1,5 @@
 // Microphone -> 16 kHz -> recognizer in a worker -> words.
+import { text } from "../text";
 import type { FromWorker, ToWorker } from "./messages";
 import { Resampler } from "./resample";
 import { RATE } from "./tinyasr";
@@ -24,6 +25,11 @@ export interface Listener {
   close(): void;
 }
 
+function explain(message: string): string {
+  const { noVoiceFiles, oldBrowser } = text().errors;
+  return { noVoiceFiles, oldBrowser }[message] ?? message;
+}
+
 export type CreateListener = (handlers: Handlers) => Listener;
 
 export const createListener: CreateListener = (handlers) => {
@@ -37,13 +43,13 @@ export const createListener: CreateListener = (handlers) => {
     if (data.type === "progress") handlers.onProgress(data.total ? data.loaded / data.total : 0);
     else if (data.type === "ready") handlers.onReady(data);
     else if (data.type === "done") handlers.onDone(data.words);
-    else if (data.type === "error") handlers.onError(data.message);
+    else if (data.type === "error") handlers.onError(explain(data.message));
     else {
       const { words, heardMs, workMs } = data;
       handlers.onWords({ words, speed: heardMs / workMs, delay: (sentMs - heardMs) / 1000 });
     }
   };
-  worker.onerror = () => handlers.onError("Voice recognition stopped unexpectedly.");
+  worker.onerror = () => handlers.onError(text().errors.recognitionStopped);
   send({ type: "load", base: new URL(`${import.meta.env.BASE_URL}asr/`, location.href).href });
 
   function release() {
@@ -59,14 +65,14 @@ export const createListener: CreateListener = (handlers) => {
       const audio = (context = new AudioContext());
       try {
         // Missing on pages without a secure connection.
-        if (!navigator.mediaDevices) throw new Error("This page needs a secure connection.");
+        if (!navigator.mediaDevices) throw new Error(text().errors.needsSecure);
         const microphone = (stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
         }));
         // Permission can take a while, and the page may have been left meanwhile.
         if (context !== audio) {
           microphone.getTracks().forEach((track) => track.stop());
-          throw new Error("The recitation was stopped.");
+          throw new Error(text().errors.recitationStopped);
         }
         await audio.audioWorklet.addModule(`${import.meta.env.BASE_URL}microphone-worklet.js`);
         await audio.resume();

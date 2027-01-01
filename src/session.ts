@@ -4,10 +4,6 @@ import { SURAHS } from "./surahs";
 
 export type Voice = "abdul_basit" | "husary";
 export const VOICES: Voice[] = ["abdul_basit", "husary"];
-export const VOICE_NAMES: Record<Voice, string> = {
-  abdul_basit: "Abdul Basit",
-  husary: "Al-Husary",
-};
 
 export interface Settings {
   reciter: Voice | "both"; // both: one after the other

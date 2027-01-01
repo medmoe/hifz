@@ -22,15 +22,15 @@ test("every surah is in the treasure once", () => {
 });
 
 test("gems are grouped by the juz in which the surah begins, the last juz first", () => {
-  expect(JUZ[0]).toMatchObject({ title: "Juz 30 (Amma)", surahs: { 0: 114, 36: 78, length: 37 } });
-  expect(JUZ[1]).toMatchObject({ title: "Juz 29 (Tabarak)", surahs: { 0: 77, 10: 67, length: 11 } });
-  const surahsOf = (title: string) => JUZ.find((j) => j.title === title)?.surahs;
-  expect(surahsOf("Juz 26")).toEqual([51, 50, 49, 48, 47, 46]);
-  expect(surahsOf("Juz 22")).toEqual([36, 35, 34]);
-  expect(surahsOf("Juz 14")).toEqual([16, 15]);
+  expect(JUZ[0]).toMatchObject({ first: 30, last: 30, surahs: { 0: 114, 36: 78, length: 37 } });
+  expect(JUZ[1]).toMatchObject({ first: 29, last: 29, surahs: { 0: 77, 10: 67, length: 11 } });
+  const surahsOf = (juz: number) => JUZ.find((j) => j.first === juz)?.surahs;
+  expect(surahsOf(26)).toEqual([51, 50, 49, 48, 47, 46]);
+  expect(surahsOf(22)).toEqual([36, 35, 34]);
+  expect(surahsOf(14)).toEqual([16, 15]);
   // No surah begins in juz 2 or 5: Al-Baqara and An-Nisaa go on through them.
-  expect(surahsOf("Juz 4-5")).toEqual([4]);
-  expect(JUZ.at(-1)).toEqual({ title: "Juz 1-2", surahs: [2, 1] });
+  expect(surahsOf(4)).toEqual([4]);
+  expect(JUZ.at(-1)).toEqual({ first: 1, last: 2, surahs: [2, 1] });
 });
 
 /** How far the outline is from the centre, all the way round. */

@@ -16,8 +16,9 @@ import {
 } from "./progress";
 import { loadText, type QuranText } from "./quran";
 import SessionDialog from "./SessionDialog";
-import { lastAyah, VOICE_NAMES, wholeSurah, type Settings } from "./session";
+import { lastAyah, wholeSurah, type Settings } from "./session";
 import { SURAHS } from "./surahs";
+import { useText, type Text } from "./text";
 
 interface Props {
   settings: Settings;
@@ -36,6 +37,7 @@ interface Props {
 
 export default function SurahScreen(props: Props) {
   const { settings, progress, now, due, player, playback, selected, onSelect, onSettings } = props;
+  const t = useText();
   const [text, setText] = useState<QuranText | null>(null);
   const [textError, setTextError] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -44,8 +46,8 @@ export default function SurahScreen(props: Props) {
   const [sparkles, setSparkles] = useState(0); // counts up, to restart the animation
   const [completed, setCompleted] = useState(false);
 
-  const { surah, first, repeats } = settings;
-  const { name, arabic, ayat } = SURAHS[surah - 1];
+  const { surah, first } = settings;
+  const { arabic, ayat } = SURAHS[surah - 1];
   const last = lastAyah(settings);
   const active = playback.status === "playing" || playback.status === "paused";
   const playing = active ? (playback.segment?.step.ayah ?? null) : null;
@@ -71,33 +73,34 @@ export default function SurahScreen(props: Props) {
   return (
     <main className="surah">
       <header className="top">
-        <button className="round" aria-label="My treasure" onClick={props.onHome}>
+        <button className="round" aria-label={t.myTreasure} onClick={props.onHome}>
           <Icon name="left" />
         </button>
         <h1>
-          <span className="visually-hidden">Surah</span>
+          <span className="visually-hidden">{t.surahLabel}</span>
           <select
-            aria-label="Surah"
+            aria-label={t.surahLabel}
             value={surah}
             onChange={(e) => onSettings(wholeSurah(Number(e.target.value)))}
           >
-            {SURAHS.map((s, i) => (
+            {SURAHS.map((_, i) => (
               <option key={i} value={i + 1}>
-                {i + 1}. {s.name}
+                {i + 1}. {t.surah(i + 1)}
               </option>
             ))}
           </select>
         </h1>
-        <span lang="ar" dir="rtl" className="surah-arabic">
-          {arabic}
-        </span>
+        {t.surah(surah) !== arabic && (
+          <span lang="ar" dir="rtl" className="surah-arabic">
+            {arabic}
+          </span>
+        )}
       </header>
 
       <section className="dome">
         <div className="stage">
           <Mosaic
             surah={surah}
-            name={name}
             count={ayat}
             progress={progress}
             now={now}
@@ -110,28 +113,28 @@ export default function SurahScreen(props: Props) {
           {sparkles > 0 && <Sparkles key={sparkles} />}
         </div>
         <p className="tally">
-          {memorized === ayat ? `All ${ayat} ayat memorized` : `${memorized} of ${ayat} ayat memorized`}
+          {t.tally(memorized, ayat)}
         </p>
       </section>
 
       <div className="panels">
-        <section className="page" aria-label="Ayah">
+        <section className="page" aria-label={t.ayahLabel}>
           <header>
             <button
               className="round"
-              aria-label="Show previous ayah"
+              aria-label={t.showPrevious}
               disabled={shown <= 1}
               onClick={() => onSelect(shown - 1)}
             >
               <Icon name="left" />
             </button>
             <h2>
-              Ayah {shown}
-              <small>{describeRecord(record, now)}</small>
+              {t.ayah(shown)}
+              <small>{describeRecord(t, record, now)}</small>
             </h2>
             <button
               className="round"
-              aria-label="Show next ayah"
+              aria-label={t.showNext}
               disabled={shown >= ayat}
               onClick={() => onSelect(shown + 1)}
             >
@@ -147,7 +150,7 @@ export default function SurahScreen(props: Props) {
           />
           {textError && (
             <p role="alert">
-              The Arabic text did not load. <button onClick={fetchText}>Try again</button>
+              {t.noText} <button onClick={fetchText}>{t.tryAgain}</button>
             </p>
           )}
         </section>
@@ -161,40 +164,34 @@ export default function SurahScreen(props: Props) {
                 setSparkles((n) => n + 1);
               }}
             >
-              I still know it!
+              {t.stillKnow}
             </button>
           )}
           <button className={record?.memorized ? "" : "big"} onClick={toggleMemorized}>
-            {record?.memorized ? "Not memorized after all" : "I know it!"}
+            {record?.memorized ? t.notAfterAll : t.know}
           </button>
           {shown !== first && (
-            <button onClick={() => onSettings({ first: shown })}>Start from here</button>
+            <button onClick={() => onSettings({ first: shown })}>{t.startHere}</button>
           )}
           {selected !== null && playing !== null && selected !== playing && (
-            <button onClick={() => onSelect(null)}>Back to ayah {playing}</button>
+            <button onClick={() => onSelect(null)}>{t.backTo(playing)}</button>
           )}
         </div>
 
         <button className="session" onClick={() => setEditing(true)}>
           <Icon name="repeat" />
           <span>
-            {first === last ? `Ayah ${first}` : `Ayat ${first} to ${last}`}
-            <small>
-              {repeats === 1 ? "once" : `${repeats} times`}
-              {settings.each > 1 && `, each ayah ${settings.each} times`}
-              {settings.cumulative && ", cumulative"}
-              {settings.silentTurn && ", with my turn"}
-              {settings.reciter !== "both" && `, ${VOICE_NAMES[settings.reciter]} only`}
-            </small>
+            {t.sessionRange(first, last)}
+            <small>{t.sessionSummary(settings)}</small>
           </span>
-          <span className="change">Change</span>
+          <span className="change">{t.change}</span>
         </button>
 
         {offlineStatus !== null && (
           <button className="session" onClick={() => setOffline(true)}>
             <Icon name="download" />
             <span>
-              Listen offline
+              {t.offline}
               <small>{offlineStatus}</small>
             </span>
             <Icon name="right" />
@@ -204,22 +201,22 @@ export default function SurahScreen(props: Props) {
         <button className="session" onClick={props.onSolo}>
           <Icon name="microphone" />
           <span>
-            Recite from memory
-            <small>The text is hidden, and words appear as you say them</small>
+            {t.fromMemory}
+            <small>{t.fromMemoryHint}</small>
           </span>
           <Icon name="right" />
         </button>
 
         {due.length > 0 && (
-          <section className="card" aria-label="Ayat to polish">
+          <section className="card" aria-label={t.ayatToPolish}>
             <h2>
-              Time to polish
-              <small>Recite these ayat again to make them shine</small>
+              {t.timeToPolish}
+              <small>{t.timeToPolishHint}</small>
             </h2>
             <div className="chips">
               {due.map((ayah) => (
                 <button key={ayah} onClick={() => onSelect(ayah)}>
-                  Ayah {ayah}
+                  {t.ayah(ayah)}
                 </button>
               ))}
             </div>
@@ -243,9 +240,8 @@ export default function SurahScreen(props: Props) {
   );
 }
 
-function describeRecord(record: Progress[string] | undefined, now: number): string {
-  if (!record?.memorized) return "Not memorized yet";
-  if (isDue(record, now)) return "Memorized, time to polish";
-  const days = daysUntilDue(record, now);
-  return `Memorized, polish in ${days} ${days === 1 ? "day" : "days"}`;
+function describeRecord(t: Text, record: Progress[string] | undefined, now: number): string {
+  if (!record?.memorized) return t.notMemorized;
+  if (isDue(record, now)) return t.timeToPolishAyah;
+  return t.polishIn(daysUntilDue(record, now));
 }
