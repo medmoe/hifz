@@ -1,8 +1,11 @@
 // The people sharing this device. Each has their own progress and settings.
+import { loadProgress, newest, saveProgress } from "./progress";
+
 export interface Profile {
   id: string;
   name: string;
   color: number; // index into JEWELS
+  updatedAt?: number; // of the name and jewel; the newest wins when devices sync
 }
 
 export interface Profiles {
@@ -53,8 +56,36 @@ export function saveProfiles(profiles: Profiles): boolean {
 }
 
 export const addProfile = (p: Profiles, name: string, color: number): Profiles => ({
-  list: [...p.list, { id: newId(), name, color }],
+  list: [...p.list, { id: newId(), name, color, updatedAt: Date.now() }],
 });
+
+export const editProfile = (p: Profiles, old: Profile, name: string, color: number): Profiles => ({
+  list: p.list.map((profile) =>
+    profile.id === old.id
+      ? { ...profile, name, color, updatedAt: Math.max(Date.now(), (profile.updatedAt ?? 0) + 1) }
+      : profile,
+  ),
+});
+
+/** The nameless first person of an app that was never used. */
+export const isUnused = ({ id, name, updatedAt }: Profile): boolean =>
+  name === "Me" && !updatedAt && !Object.keys(loadProgress(progressKey(id))).length;
+
+/** This person turned out to be that one: puts their progress together. False
+ * if the browser refused to store it. */
+export function replacePerson(id: string, person: Profile): boolean {
+  const key = progressKey(person.id);
+  if (!saveProgress(key, newest(loadProgress(key), loadProgress(progressKey(id))))) return false;
+  const list = loadProfiles().list.filter((p) => p.id !== id && p.id !== person.id);
+  if (!saveProfiles({ list: [...list, person] })) return false;
+  const settings = localStorage.getItem(settingsKey(id));
+  forgetData(id); // first, as it makes room
+  if (settings && !localStorage.getItem(settingsKey(person.id))) {
+    localStorage.setItem(settingsKey(person.id), settings);
+  }
+  if (currentId() === id) rememberPerson(person.id);
+  return true;
+}
 
 export function removeProfile(p: Profiles, id: string): Profiles {
   const list = p.list.filter((profile) => profile.id !== id);
@@ -67,9 +98,13 @@ const PERSON = "hifz.person";
  * the tab lives, because phones reload pages in the background at any time. */
 export function currentPerson({ list }: Profiles): string | null {
   if (list.length === 1) return list[0].id;
+  const id = currentId();
+  return list.some((p) => p.id === id) ? id : null;
+}
+
+function currentId(): string | null {
   try {
-    const id = sessionStorage.getItem(PERSON);
-    return list.some((p) => p.id === id) ? id : null;
+    return sessionStorage.getItem(PERSON);
   } catch {
     return null;
   }

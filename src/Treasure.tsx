@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import Account from "./AccountDialog";
 import { readPasted, type Carried } from "./carry";
 import Gem, { Avatar } from "./Gem";
 import { JUZ } from "./gems";
@@ -63,6 +64,7 @@ export default function Treasure(props: Props) {
         </p>
       )}
       {!ayat && isIPhone() && isInstalled() && <Paste onBring={props.onBring} />}
+      {!ayat && <Account fresh />}
 
       <button className="continue" onClick={props.onContinue}>
         <Gem surah={settings.surah} memorized={memorized.get(settings.surah) ?? 0} due={0} fullSize />
@@ -130,6 +132,7 @@ export default function Treasure(props: Props) {
         ))}
       </div>
 
+      {ayat > 0 && <Account fresh={false} />}
       <Install />
 
       <footer>

@@ -8,12 +8,14 @@ Status: steps 1 and 2 are done, tried by the user and merged: audio, full app,
 gem dashboard, profiles, word highlighting, knock, the microphone test page
 (`mic.html`) and solo mode, which works on the user's iPhone. Step 5 was done
 early: the app is live at https://hifz.fixidz.com. Step 3 (offline, installing) is
-built and published, not yet tried by the user on a phone. Keep that address:
-progress is stored per address.
+built and published, not yet tried by the user on a phone. Step 4 (accounts and
+sync) is done, tried by the user with a real emailed code, and merged. Keep that
+address: progress is stored per address.
 
 Commands: `npm run phone` (build, then serve on home Wi-Fi, port 5173), `npm test`,
 `npm run build` (includes the type check), `npm run e2e` (Playwright, iPhone and
-Android engines), `npm run dev` (this computer only).
+Android engines), `npm run test:db` (database rules, on a temporary local PostgreSQL),
+`npm run dev` (this computer only).
 
 ## Testing
 - Test first (the user asked for TDD): write a failing test for each bug or
@@ -72,7 +74,7 @@ Android engines), `npm run dev` (this computer only).
   only, and no sound ever plays over a recitation. No streaks, points,
   leaderboards or cartoon figures.
 - Progress syncs between devices. Usable without an account; sign-in is only
-  for sync.
+  for sync. One account per family; everyone in it sees all its people.
 
 ## Stack
 - PWA: TypeScript, React, Vite; SVG mosaic; Web Audio
@@ -120,10 +122,23 @@ Android engines), `npm run dev` (this computer only).
 - Recitations are stored by the page (`library.ts`), not the service worker:
   everything played, and ranges saved with "Listen offline". Needs https.
 - Content security policy: in `vite.config.ts`, added to the built pages only. A new
-  outside address (Supabase in step 4) must be allowed there. Any violation
+  outside address must be allowed there. Any violation
   fails the e2e tests.
 - Progress from a link is checked in `carry.ts`: dates in the future become now,
-  because the newest record wins. Sync in step 4 needs the same.
+  because the newest record wins. The database does the same when syncing.
+- Sync: `cloud.ts` (Supabase over fetch, no library), `sync.ts`, `AccountDialog.tsx`,
+  `supabase/migrations/` (pasted by the user into the SQL editor; add a new file
+  for each change). Devices call one function, `sync`: send what changed, get what
+  changed since a number. The newest entry of an ayah wins; a deleted person never
+  returns. Session settings are not synced.
+- On first sign-in the app asks who the people on the device are in the account,
+  because "Me" on two devices has two ids. Nothing is sent before the answer.
+- localStorage `hifz.account` (sign-in and sync position), `hifz.signin` (address a
+  code was sent to, since phones reload the app while the user reads the email).
+- `e2e/cloud.ts` stands in for Supabase in unit and e2e tests. Tests must never use
+  the real project.
+- Sign-in codes are sent by Mailjet from `fixidz.com` (shared with the user's Fixi
+  project, and its sending limit). The free Supabase plan pauses after a week unused.
 - GitHub: `main` cannot be force-pushed or deleted; actions are pinned to commits.
 - An installed iPhone app has storage of its own and starts empty, so progress is
   copied in the browser and pasted in the app (`Install.tsx`, `carry.ts`).

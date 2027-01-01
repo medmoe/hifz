@@ -606,6 +606,40 @@ dialog header {
 .offline .hint {
   margin-top: 0;
 }
+.offline form {
+  display: grid;
+  gap: 0.75rem;
+}
+.offline .confirm {
+  margin-top: 0;
+}
+.offline a,
+summary {
+  color: var(--gold);
+}
+.family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.family li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.account {
+  margin-top: 1rem;
+}
+summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+details p {
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
 .big small {
   color: inherit;
 }

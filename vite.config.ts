@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { CLOUD } from "./src/cloud.ts";
 import { serviceWorker } from "./scripts/sw_plugin.ts";
 
 // Phones only allow the microphone on a secure connection (npm run phone:mic).
@@ -22,7 +23,7 @@ const pagePolicy: Plugin = {
         content: [
           "default-src 'self'",
           "script-src 'self' 'wasm-unsafe-eval'",
-          "connect-src 'self' https://everyayah.com",
+          `connect-src 'self' https://everyayah.com ${CLOUD}`,
           "media-src 'self' blob:",
           "font-src 'self' data:", // small fonts are embedded in the styles
           "object-src 'none'",

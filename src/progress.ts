@@ -3,7 +3,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export const INTERVALS = [7, 14, 30]; // days
 
 export interface AyahRecord {
-  memorized: boolean; // false is kept, so that undoing can sync later
+  memorized: boolean; // false is kept, so that undoing can sync
   reviewedAt: number;
   interval: number; // days until the tile starts to fade
   updatedAt: number;
@@ -11,10 +11,25 @@ export interface AyahRecord {
 
 export type Progress = Record<string, AyahRecord>;
 
+/** Later than the entry it replaces, even if that came from a device whose
+ * clock is ahead: the newest entry wins when devices sync. */
+const after = (old: AyahRecord | undefined, now: number) =>
+  Math.max(now, (old?.updatedAt ?? -1) + 1);
+
+/** Two sets of entries put together, for each ayah the newest. */
+export function newest(a: Progress, b: Progress): Progress {
+  const result = { ...a };
+  for (const [key, record] of Object.entries(b)) {
+    if (!result[key] || result[key].updatedAt < record.updatedAt) result[key] = record;
+  }
+  return result;
+}
+
 export const ayahKey = (surah: number, ayah: number) => `${surah}:${ayah}`;
 
 export function withMemorized(p: Progress, key: string, memorized: boolean, now: number): Progress {
-  return { ...p, [key]: { memorized, reviewedAt: now, interval: INTERVALS[0], updatedAt: now } };
+  const updatedAt = after(p[key], now);
+  return { ...p, [key]: { memorized, reviewedAt: now, interval: INTERVALS[0], updatedAt } };
 }
 
 /** Restores the tile. The interval only grows if the review was due, so that
@@ -25,7 +40,7 @@ export function withReviewed(p: Progress, key: string, now: number): Progress {
   const interval = isDue(record, now)
     ? (INTERVALS.find((days) => days > record.interval) ?? INTERVALS.at(-1)!)
     : record.interval;
-  return { ...p, [key]: { ...record, reviewedAt: now, interval, updatedAt: now } };
+  return { ...p, [key]: { ...record, reviewedAt: now, interval, updatedAt: after(record, now) } };
 }
 
 /** Ayat recited completely from memory: a review of those already memorized. */

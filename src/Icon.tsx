@@ -9,6 +9,7 @@ const PATHS = {
   close: "M6 6l12 12M18 6L6 18",
   repeat: "M4 11V9a3 3 0 013-3h12M16 3l3 3-3 3M20 13v2a3 3 0 01-3 3H5M8 21l-3-3 3-3",
   download: "M12 4v11M7 11l5 5 5-5M5 20h14",
+  sync: "M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5",
   share: "M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2",
   phone: "M7 3h10v18H7zM11 18h2",
   microphone: "M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3",
@@ -21,6 +22,7 @@ const LINES = new Set<string>([
   "repeat",
   "download",
   "share",
+  "sync",
   "phone",
   "microphone",
 ]);

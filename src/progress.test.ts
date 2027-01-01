@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dueBySurah, fade, isDue, withMemorized, withRecited, withReviewed } from "./progress";
+import { dueBySurah, fade, isDue, newest, withMemorized, withRecited, withReviewed } from "./progress";
 
 const DAY = 86_400_000;
 const start = withMemorized({}, "2:5", true, 0);
@@ -50,4 +50,17 @@ test("reciting from memory memorizes new ayat and reviews the others", () => {
 test("reciting an ayah marked by mistake and undone memorizes it again", () => {
   const undone = withMemorized(start, "2:5", false, DAY);
   expect(withRecited(undone, ["2:5"], 2 * DAY)["2:5"].memorized).toBe(true);
+});
+
+test("the latest tap is the newest entry, even if the clock of this device is slow", () => {
+  const ahead = { "2:5": { ...start["2:5"], updatedAt: 5 * DAY } }; // from another device
+  expect(withMemorized(ahead, "2:5", false, DAY)["2:5"].updatedAt).toBeGreaterThan(5 * DAY);
+  expect(withReviewed(ahead, "2:5", DAY)["2:5"].updatedAt).toBeGreaterThan(5 * DAY);
+});
+
+test("putting together two sets keeps the newest entry of each ayah", () => {
+  const other = { ...withMemorized({}, "2:5", false, DAY), ...withMemorized({}, "2:6", true, 0) };
+  expect(newest(start, other)["2:5"].memorized).toBe(false);
+  expect(newest(other, start)["2:5"].memorized).toBe(false);
+  expect(newest(start, other)["2:6"].memorized).toBe(true);
 });

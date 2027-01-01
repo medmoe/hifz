@@ -61,7 +61,8 @@ function IPhoneDialog({ onClose }: { onClose: () => void }) {
         </li>
         <li>Open Hifz from your Home Screen and tap “Paste my progress”.</li>
       </ol>
-      <p className="hint">From then on use the app on your Home Screen: each keeps its own progress.</p>
+      <p className="hint">From then on use the app on your Home Screen: each keeps its own progress, unless you sign
+        in on both.</p>
     </Dialog>
   );
 }

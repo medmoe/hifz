@@ -27,6 +27,7 @@ import { DEFAULTS, lastAyah, tidy, wholeSurah, type Settings } from "./session";
 import { createListener } from "./solo/listener";
 import SoloScreen from "./solo/SoloScreen";
 import SurahScreen from "./SurahScreen";
+import { onNews, personRemoved, sendEverything, syncSoon } from "./sync";
 import Treasure from "./Treasure";
 
 const player = new Player(DEFAULTS);
@@ -71,7 +72,23 @@ export default function App() {
   function update(next: Profiles) {
     setProfiles(next);
     saveProfiles(next);
+    syncSoon();
   }
+
+  // People can be added, renamed or deleted on another device, or in another tab.
+  useEffect(() => {
+    const refresh = () => {
+      const next = loadProfiles();
+      setProfiles(next);
+      if (!next.list.some((p) => p.id === personId)) choose(currentPerson(next));
+    };
+    window.addEventListener("storage", refresh);
+    const stop = onNews(refresh);
+    return () => {
+      window.removeEventListener("storage", refresh);
+      stop();
+    };
+  });
 
   function choose(id: string | null) {
     if (id !== personId) player.reset(DEFAULTS);
@@ -94,6 +111,8 @@ export default function App() {
           const next = loadProfiles();
           setProfiles(next);
           choose(currentPerson(next));
+          sendEverything();
+          syncSoon();
           leave();
         }}
         onDecline={leave}
@@ -108,6 +127,7 @@ export default function App() {
         onRemove={(next, removed) => {
           update(next);
           forgetData(removed);
+          personRemoved(removed);
           if (removed !== personId) return;
           choose(next.list.length === 1 ? next.list[0].id : null);
           replace("");
@@ -170,11 +190,15 @@ function Personal({ profile, screen, go, onBring }: PersonalProps) {
   // Does nothing to the sound if these are the settings it already has.
   useEffect(() => player.update(settings), [settings]);
 
-  // Another tab may have changed the progress.
+  // Another tab or device may have changed the progress.
   useEffect(() => {
     const onStorage = () => setProgress((latestProgress.current = loadProgress(progressAt)));
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    const stop = onNews(onStorage);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      stop();
+    };
   }, [progressAt]);
 
   // The microphone must not hear the reciter.
@@ -225,6 +249,7 @@ function Personal({ profile, screen, go, onBring }: PersonalProps) {
     setProgress(next);
     refreshNow();
     setSaved(saveProgress(progressAt, next));
+    syncSoon();
   }
 
   function open(surah: number) {

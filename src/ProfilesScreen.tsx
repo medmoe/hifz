@@ -4,8 +4,10 @@ import { Avatar } from "./Gem";
 import { JEWELS } from "./gems";
 import Icon from "./Icon";
 import { css } from "./mosaic";
-import { addProfile, progressKey, removeProfile, type Profile, type Profiles } from "./profiles";
+import { addProfile, editProfile, progressKey, removeProfile, type Profile, type Profiles } from "./profiles";
 import { loadProgress } from "./progress";
+import { useStore } from "./store";
+import { syncState } from "./sync";
 
 interface Props {
   profiles: Profiles;
@@ -60,9 +62,7 @@ export default function ProfilesScreen({ profiles, onChange, onRemove, onChoose,
             onChange(
               editing === "new"
                 ? addProfile(profiles, name, color)
-                : {
-                    list: profiles.list.map((p) => (p === editing ? { ...p, name, color } : p)),
-                  },
+                : editProfile(profiles, editing, name, color),
             );
             setEditing(null);
           }}
@@ -89,6 +89,7 @@ function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClos
   const [name, setName] = useState(profile?.name ?? "");
   const [color, setColor] = useState(profile?.color ?? suggested);
   const [confirming, setConfirming] = useState(false);
+  const synced = useStore(syncState).email !== null;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -131,8 +132,8 @@ function ProfileDialog({ profile, suggested, removable, onSave, onRemove, onClos
         (confirming ? (
           <div className="confirm" role="alert">
             <p>
-              Delete {profile.name} and all their progress ({memorizedText(profile.id)})? This
-              cannot be undone.
+              Delete {profile.name} and all their progress ({memorizedText(profile.id)})
+              {synced && " on all your devices"}? This cannot be undone.
             </p>
             <button onClick={onRemove}>Delete {profile.name}</button>
             <button onClick={() => setConfirming(false)}>Keep</button>

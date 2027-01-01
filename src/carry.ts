@@ -2,8 +2,8 @@
 // secure one, so this takes everyone's progress along to it, inside the link.
 // The part after # is never sent to a server.
 import { JEWELS } from "./gems";
-import { loadProfiles, progressKey, saveProfiles, settingsKey, type Profile } from "./profiles";
-import { INTERVALS, loadProgress, saveProgress, type AyahRecord, type Progress } from "./progress";
+import { isUnused, loadProfiles, progressKey, saveProfiles, settingsKey, type Profile } from "./profiles";
+import { INTERVALS, loadProgress, newest, saveProgress, type AyahRecord, type Progress } from "./progress";
 import { tidy, type Settings } from "./session";
 import { SURAHS } from "./surahs";
 
@@ -49,7 +49,7 @@ type Unknown<T> = { [K in keyof T]?: unknown };
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function isProfile(value: unknown): value is Profile {
+export function isProfile(value: unknown): value is Profile {
   if (!isObject(value)) return false;
   const { id, name, color } = value as Unknown<Profile>;
   return (
@@ -63,8 +63,12 @@ function isProfile(value: unknown): value is Profile {
   );
 }
 
-/** Null if it cannot have been made by the app. */
-function readRecord([key, value]: [string, unknown]): [string, AyahRecord] | null {
+/** Null if it cannot have been made by the app. The newest record wins, so one
+ * from the future could never be corrected: such times become now. */
+export function readRecord(
+  [key, value]: [string, unknown],
+  now = Date.now(),
+): [string, AyahRecord] | null {
   const [, surah, ayah] = /^(\d+):(\d+)$/.exec(key)?.map(Number) ?? [];
   if (!(ayah >= 1 && ayah <= (SURAHS[surah - 1]?.ayat ?? 0)) || !isObject(value)) return null;
   const { memorized, interval, ...times } = value as Unknown<AyahRecord>;
@@ -72,8 +76,6 @@ function readRecord([key, value]: [string, unknown]): [string, AyahRecord] | nul
   const { reviewedAt, updatedAt } = times;
   if (typeof memorized !== "boolean" || !INTERVALS.includes(interval as number)) return null;
   if (!isTime(reviewedAt) || !isTime(updatedAt)) return null;
-  // The newest record wins, so one from the future could never be corrected.
-  const now = Date.now();
   return [
     key,
     {
@@ -98,7 +100,7 @@ export function readCarried(hash: string): Carried | null {
       if (!isObject(person)) throw new Error("not a person");
       const { profile, progress, settings } = person;
       if (!isProfile(profile) || !isObject(progress)) throw new Error("not a person");
-      const records = Object.entries(progress).map(readRecord);
+      const records = Object.entries(progress).map((entry) => readRecord(entry));
       if (!records.every((record) => record !== null)) throw new Error("not a record");
       return {
         profile: { id: profile.id, name: profile.name, color: profile.color },
@@ -116,18 +118,11 @@ export function readCarried(hash: string): Carried | null {
  * to store something. */
 export function bringIn({ people }: Carried): boolean {
   let { list } = loadProfiles();
-  // The nameless first person of an app that was never used.
-  if (list.length === 1 && list[0].name === "Me") {
-    if (!Object.keys(loadProgress(progressKey(list[0].id))).length) list = [];
-  }
+  list = list.filter((p) => !isUnused(p));
   let saved = true;
   for (const { profile, progress, settings } of people) {
     const key = progressKey(profile.id);
-    const merged = { ...loadProgress(key) };
-    for (const [ayah, record] of Object.entries(progress)) {
-      if (!merged[ayah] || merged[ayah].updatedAt < record.updatedAt) merged[ayah] = record;
-    }
-    saved = saveProgress(key, merged) && saved;
+    saved = saveProgress(key, newest(loadProgress(key), progress)) && saved;
     try {
       if (settings && !localStorage.getItem(settingsKey(profile.id))) {
         localStorage.setItem(settingsKey(profile.id), JSON.stringify(settings));
