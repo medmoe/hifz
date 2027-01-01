@@ -84,6 +84,8 @@ test("a damaged or made-up link is ignored", () => {
     encode({ people: [{ profile: { id: "a", name: "A", color: 99 }, progress: {} }] }),
     encode({ people: [{ profile: YUSUF, progress: { "112:1": { memorized: "yes" } } }] }),
     encode({ people: [{ profile: YUSUF, progress: { "112:9": record(1) } }] }),
+    encode({ people: [{ profile: YUSUF, progress: { "112:1": record(-1) } }] }),
+    encode({ people: [{ profile: YUSUF, progress: { "112:1": { ...record(1), interval: -5 } } }] }),
   ]) {
     expect([hash, readCarried(hash)]).toEqual([hash, null]);
   }
@@ -95,4 +97,16 @@ test("progress can be copied and pasted into the installed app", () => {
   expect(text).toMatch(/^https:\/\/example\.org\/hifz\/#carry=/);
   expect(readPasted(` ${text}\n`)?.people.map((p) => p.profile)).toEqual([YUSUF, MARYAM]);
   expect(readPasted("something else")).toBeNull();
+});
+
+test("a record from the future cannot win forever", () => {
+  put("hifz.profiles", { list: [YUSUF] });
+  put(progressKey("y1"), { "112:1": record(9e15, false) });
+  const { hash } = new URL(carryLink("192.168.1.20"));
+  const before = Date.now();
+  const { updatedAt, reviewedAt } = readCarried(hash)!.people[0].progress["112:1"];
+  for (const time of [updatedAt, reviewedAt]) {
+    expect(time).toBeGreaterThanOrEqual(before);
+    expect(time).toBeLessThanOrEqual(Date.now());
+  }
 });

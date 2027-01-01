@@ -20,13 +20,27 @@ export class Clips {
     const url = clipUrl(voice, surah, ayah);
     let samples = this.decoded.get(url);
     if (!samples) {
-      // Decoding empties the buffer it is given, so hand it a copy.
-      samples = await decode((await this.file(url)).slice(0));
+      // A damaged file is fetched once more.
+      samples = (await this.read(url)) ?? (await this.read(url));
+      if (!samples) throw new Error("This recitation is damaged. Please try again later.");
     }
     this.decoded.delete(url);
     this.decoded.set(url, samples);
     this.trim();
     return samples;
+  }
+
+  /** Undefined, and forgotten on this device, if it is not a proper sound. */
+  private async read(url: string): Promise<Int16Array | undefined> {
+    const file = await this.file(url);
+    try {
+      // Decoding empties the buffer it is given, so hand it a copy.
+      return await decode(file.slice(0));
+    } catch {
+      this.files.delete(url);
+      await library.forget(url);
+      return undefined;
+    }
   }
 
   private trim() {

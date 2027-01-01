@@ -3,7 +3,7 @@
 // The part after # is never sent to a server.
 import { JEWELS } from "./gems";
 import { loadProfiles, progressKey, saveProfiles, settingsKey, type Profile } from "./profiles";
-import { loadProgress, saveProgress, type AyahRecord, type Progress } from "./progress";
+import { INTERVALS, loadProgress, saveProgress, type AyahRecord, type Progress } from "./progress";
 import { tidy, type Settings } from "./session";
 import { SURAHS } from "./surahs";
 
@@ -63,11 +63,26 @@ function isProfile(value: unknown): value is Profile {
   );
 }
 
-function isRecord([key, value]: [string, unknown]): boolean {
+/** Null if it cannot have been made by the app. */
+function readRecord([key, value]: [string, unknown]): [string, AyahRecord] | null {
   const [, surah, ayah] = /^(\d+):(\d+)$/.exec(key)?.map(Number) ?? [];
-  if (!(ayah >= 1 && ayah <= (SURAHS[surah - 1]?.ayat ?? 0)) || !isObject(value)) return false;
-  const { memorized, reviewedAt, interval, updatedAt } = value as Unknown<AyahRecord>;
-  return typeof memorized === "boolean" && [reviewedAt, interval, updatedAt].every(Number.isFinite);
+  if (!(ayah >= 1 && ayah <= (SURAHS[surah - 1]?.ayat ?? 0)) || !isObject(value)) return null;
+  const { memorized, interval, ...times } = value as Unknown<AyahRecord>;
+  const isTime = (time: unknown): time is number => Number.isFinite(time) && (time as number) >= 0;
+  const { reviewedAt, updatedAt } = times;
+  if (typeof memorized !== "boolean" || !INTERVALS.includes(interval as number)) return null;
+  if (!isTime(reviewedAt) || !isTime(updatedAt)) return null;
+  // The newest record wins, so one from the future could never be corrected.
+  const now = Date.now();
+  return [
+    key,
+    {
+      memorized,
+      interval: interval as number,
+      reviewedAt: Math.min(reviewedAt, now),
+      updatedAt: Math.min(updatedAt, now),
+    },
+  ];
 }
 
 /** What a link brings along, or null if there is nothing usable in it. Anyone
@@ -82,12 +97,12 @@ export function readCarried(hash: string): Carried | null {
     const people = data.people.map((person: unknown) => {
       if (!isObject(person)) throw new Error("not a person");
       const { profile, progress, settings } = person;
-      if (!isProfile(profile) || !isObject(progress) || !Object.entries(progress).every(isRecord)) {
-        throw new Error("not a person");
-      }
+      if (!isProfile(profile) || !isObject(progress)) throw new Error("not a person");
+      const records = Object.entries(progress).map(readRecord);
+      if (!records.every((record) => record !== null)) throw new Error("not a record");
       return {
         profile: { id: profile.id, name: profile.name, color: profile.color },
-        progress: progress as Progress,
+        progress: Object.fromEntries(records),
         settings: isObject(settings) ? tidy(settings) : null,
       };
     });

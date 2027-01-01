@@ -84,6 +84,13 @@ export class Library {
     this.change({ saving: null, error });
   }
 
+  /** For a file that turned out to be damaged. */
+  async forget(url: string) {
+    await (await this.cache)?.delete(url);
+    const saved = new Set(this.store.get().saved);
+    if (saved.delete(url)) this.change({ saved });
+  }
+
   stop() {
     this.job?.abort();
     this.job = null;
@@ -130,7 +137,9 @@ async function download(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
   for (const delay of [1000, 3000, 0]) {
     try {
       const response = await fetch(url, { signal });
-      if (response.ok) return await response.arrayBuffer();
+      // An error page must never be kept as a recitation.
+      const isSound = response.headers.get("content-type")?.startsWith("audio/");
+      if (response.ok && isSound) return await response.arrayBuffer();
     } catch {
       // Offline or interrupted: try again below.
     }

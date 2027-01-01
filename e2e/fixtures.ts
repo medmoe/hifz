@@ -48,6 +48,10 @@ export const test = base.extend<{ guard: void }>({
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      // Whatever the page policy (vite.config.ts) blocks, the app needs.
+      page.on("console", (m) => {
+        if (m.type() === "error" && /content security policy/i.test(m.text())) errors.push(m.text());
+      });
       // Unlike Chrome, WebKit would really play the sound on this computer.
       await page.addInitScript(() => {
         const play = HTMLMediaElement.prototype.play;

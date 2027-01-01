@@ -1,6 +1,6 @@
 // Which ayat are memorized, and when each was last reviewed.
 const DAY = 24 * 60 * 60 * 1000;
-const INTERVALS = [7, 14, 30]; // days
+export const INTERVALS = [7, 14, 30]; // days
 
 export interface AyahRecord {
   memorized: boolean; // false is kept, so that undoing can sync later

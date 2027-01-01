@@ -31,7 +31,8 @@ Android engines), `npm run dev` (this computer only).
 - Tests must stay muted: WebKit plays through the speakers (see `fixtures.ts`).
 - The full e2e run is limited by the processor: use 4 workers in all on this
   4-core computer. With more, tests fail by running out of time. One run of
-  both engines balances better than a run for each (2 min 20 s that way).
+  both engines balances better than a run for each (2 min 20 s that way). It takes 2-3 min,
+  so try a few tests with `-g` before the whole suite.
 
 ## Agreed requirements
 - On screen, the user picks surah, first ayah, number of ayat, repeats of the
@@ -116,6 +117,12 @@ Android engines), `npm run dev` (this computer only).
   model once solo mode is used. A new version waits for "Update now".
 - Recitations are stored by the page (`library.ts`), not the service worker:
   everything played, and ranges saved with "Listen offline". Needs https.
+- Content security policy: in `vite.config.ts`, added to the built pages only. A new
+  outside address (Supabase in step 4) must be allowed there. Any violation
+  fails the e2e tests.
+- Progress from a link is checked in `carry.ts`: dates in the future become now,
+  because the newest record wins. Sync in step 4 needs the same.
+- GitHub: `main` cannot be force-pushed or deleted; actions are pinned to commits.
 - An installed iPhone app has storage of its own and starts empty, so progress is
   copied in the browser and pasted in the app (`Install.tsx`, `carry.ts`).
 - Icons: `node scripts/make_icons.mjs`.

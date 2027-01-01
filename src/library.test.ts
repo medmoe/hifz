@@ -16,16 +16,18 @@ function fakeCaches() {
 }
 
 let online: boolean;
+let type: string;
 const fetched = vi.fn();
 let device: ReturnType<typeof fakeCaches>;
 beforeEach(() => {
   online = true;
+  type = "audio/mpeg";
   fetched.mockReset();
   device = fakeCaches();
   vi.stubGlobal("fetch", async (url: string) => {
     fetched(url);
     if (!online) throw new TypeError("offline");
-    return new Response("sound");
+    return new Response("sound", { headers: { "content-type": type } });
   });
 });
 
@@ -102,4 +104,28 @@ test("the size is estimated from the timings", () => {
   const timings = { abdul_basit: [[0, 1, 0, 166100]], husary: [[0, 1, 0, 333810]] };
   expect(estimateBytes(timings, 1, 1) / 1e6).toBeCloseTo(9.4, 0);
   expect(estimateBytes({ abdul_basit: [[]], husary: [[]] }, 1, 1)).toBeLessThan(1e5);
+});
+
+test("a page sent instead of a recitation is not kept", async () => {
+  type = "text/html";
+  vi.useFakeTimers(); // it waits between attempts
+  try {
+    const library = new Library();
+    const failure = expect(library.load(url)).rejects.toThrow(/could not be downloaded/);
+    await vi.runAllTimersAsync();
+    await failure;
+    expect(device.files.size).toBe(0);
+    type = "audio/mpeg";
+    expect((await library.load(url)).byteLength).toBe(5);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a damaged recitation can be forgotten", async () => {
+  const library = new Library();
+  await library.save(112, 1, 1);
+  await library.forget(url);
+  expect(device.files.has(url)).toBe(false);
+  expect(savedAyat(library.store.get().saved, 112, 1, 1)).toBe(0);
 });

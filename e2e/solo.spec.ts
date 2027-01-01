@@ -106,6 +106,7 @@ test("reciting the whole surah plays a sound, then opens the dashboard by itself
 });
 
 test("choosing a surah selects all its ayat, and even the longest can be recited", async ({ page }) => {
+  test.setTimeout(45_000); // 286 ayat, slow when the computer is busy
   await fakeRecognizer(page);
   await given(page, alone({ count: 2 }));
   await page.goto("/#surah");
