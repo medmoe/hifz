@@ -1,6 +1,6 @@
 // Which word is being recited. Data: quran-align (CC BY 4.0), converted by
 // scripts/build_timings.py.
-import type { Voice } from "./track";
+import type { Voice } from "./session";
 
 export type Timings = Record<Voice, number[][]>;
 

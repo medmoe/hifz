@@ -2,7 +2,15 @@
 // long cumulative session can have millions of them.
 import { SURAHS } from "./surahs";
 
+export type Voice = "abdul_basit" | "husary";
+export const VOICES: Voice[] = ["abdul_basit", "husary"];
+export const VOICE_NAMES: Record<Voice, string> = {
+  abdul_basit: "Abdul Basit",
+  husary: "Al-Husary",
+};
+
 export interface Settings {
+  reciter: Voice | "both"; // both: one after the other
   surah: number;
   first: number;
   count: number; // how many ayat
@@ -15,6 +23,7 @@ export interface Settings {
 export const MAX_REPEATS = 100;
 
 export const DEFAULTS: Settings = {
+  reciter: "both",
   surah: 112,
   first: 1,
   count: 4,
@@ -24,7 +33,7 @@ export const DEFAULTS: Settings = {
   silentTurn: false,
 };
 
-/** One ayah in both voices. */
+/** One ayah, in each of the chosen voices. */
 export interface Step {
   end: number; // last ayah of the current stage
   pass: number;
@@ -44,6 +53,7 @@ export function tidy(raw: Partial<Settings>): Settings {
   const first = whole(raw.first, 1, ayat, 1);
   const rest = ayat - first + 1;
   return {
+    reciter: VOICES.find((voice) => voice === raw.reciter) ?? "both",
     surah,
     first,
     count: whole(raw.count, 1, rest, rest),
@@ -53,6 +63,9 @@ export function tidy(raw: Partial<Settings>): Settings {
     silentTurn: raw.silentTurn === true,
   };
 }
+
+export const voicesOf = ({ reciter }: Settings): Voice[] =>
+  reciter === "both" ? VOICES : [reciter];
 
 /** Choosing a surah selects all of it. */
 export const wholeSurah = (surah: number) => ({ surah, first: 1, count: SURAHS[surah - 1].ayat });
@@ -101,7 +114,8 @@ export const sameStep = (a: Step, b: Step) =>
 
 export const samePass = (a: Step, b: Step) => a.end === b.end && a.pass === b.pass;
 
-/** Full volume on the first pass, silent on the last. A single pass is audible. */
+/** Full volume on the first pass, silent on the last. A single pass is audible.
+ * Only when both recite: a reciter on his own is never faded. */
 export function husaryGain(pass: number, passes: number): number {
   return passes < 2 ? 1 : Math.max(0, (passes - pass) / (passes - 1));
 }

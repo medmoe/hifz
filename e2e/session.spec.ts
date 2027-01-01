@@ -67,6 +67,50 @@ test("settings can change while playing", async ({ page }) => {
   await expect(page.locator(".status")).toContainText("Pass 2 of 3", { timeout: 12_000 });
 });
 
+test("practising with one reciter plays only his voice, and is remembered", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => void (r.url().includes("everyayah") && asked.push(r.url())));
+  await given(page, alone({ count: 2, repeats: 1 }));
+  await page.goto("/#surah");
+  await page.getByRole("button", { name: /Change/ }).click();
+  await expect(page.getByRole("radio", { name: "Both" })).toBeChecked();
+  await page.getByRole("radio", { name: "Al-Husary" }).check();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Change/ })).toContainText("Al-Husary only");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const status = page.locator(".status");
+  for (const line of [/Ayah 1 · Al-Husary/, /Ayah 2 · Al-Husary/, /Session complete/]) {
+    await expect(status).toHaveText(line, { timeout: 8000 });
+  }
+  expect(asked.length).toBeGreaterThan(0);
+  expect(asked.every((url) => url.includes("Husary"))).toBe(true);
+});
+
+test("a new reciter takes over at the same ayah, and a pause stays a pause", async ({ page }) => {
+  await given(page, alone({ first: 1, count: 4, repeats: 1, reciter: "abdul_basit", silentTurn: true }));
+  await page.goto("/#surah");
+  const status = page.locator(".status");
+  const pick = async (name: string) => {
+    await page.getByRole("button", { name: /Change/ }).click();
+    await page.getByRole("radio", { name }).check();
+    await page.getByRole("button", { name: "Close" }).click();
+  };
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(status).toContainText("Ayah 1 · Abdul Basit");
+  await page.getByRole("button", { name: "Next ayah", exact: true }).click();
+  await expect(status).toContainText("Ayah 2");
+  await pick("Al-Husary");
+  await expect(status).toContainText("Ayah 2 · Al-Husary");
+  await page.getByRole("button", { name: "Pause" }).click();
+  await pick("Abdul Basit");
+  await page.waitForTimeout(800); // longer than the player waits for more taps
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Ayah 2/ })).toBeVisible();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(status).toContainText("Ayah 2 · Abdul Basit");
+});
+
 test("losing the connection is explained, and play tries again", async ({ page }) => {
   await given(page, alone({ count: 1 }));
   let offline = true;

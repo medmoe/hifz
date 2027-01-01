@@ -1,8 +1,9 @@
 // The recitations kept on this device. Whatever is played is kept, and the
 // ayat of a session can be saved beforehand.
+import type { Voice } from "./session";
 import { createStore } from "./store";
 import type { Timings } from "./timings";
-import { clipUrl, VOICES } from "./track";
+import { clipUrl } from "./track";
 
 const CACHE = "hifz-recitations"; // public/sw.js must not delete it
 const LANES = 4; // downloads at the same time
@@ -22,9 +23,9 @@ interface State {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const clipUrls = (surah: number, first: number, last: number) =>
+const clipUrls = (surah: number, first: number, last: number, voices: Voice[]) =>
   Array.from({ length: last - first + 1 }, (_, i) =>
-    VOICES.map((voice) => clipUrl(voice, surah, first + i)),
+    voices.map((voice) => clipUrl(voice, surah, first + i)),
   );
 
 export class Library {
@@ -49,14 +50,14 @@ export class Library {
   }
 
   /** Saves what is missing of these ayat. A download already going on stops. */
-  async save(surah: number, first: number, last: number) {
+  async save(surah: number, first: number, last: number, voices: Voice[]) {
     this.stop();
     const job = (this.job = new AbortController());
     // Asks the browser not to clear the storage when space runs low.
     void navigator.storage?.persist?.().catch(() => {});
     await this.cache;
     if (this.job !== job) return;
-    const urls = clipUrls(surah, first, last).flat();
+    const urls = clipUrls(surah, first, last, voices).flat();
     const missing = urls.filter((url) => !this.store.get().saved.has(url));
     const total = urls.length;
     let done = total - missing.length;
@@ -149,22 +150,23 @@ async function download(url: string, signal?: AbortSignal): Promise<ArrayBuffer>
   throw new Error("The recitation could not be downloaded. Check your connection.");
 }
 
-/** How many of these ayat are here in both voices. */
+/** How many of these ayat are here in all of these voices. */
 export const savedAyat = (
   saved: ReadonlySet<string>,
   surah: number,
   first: number,
   last: number,
+  voices: Voice[],
 ): number =>
-  clipUrls(surah, first, last).filter((urls) => urls.every((url) => saved.has(url))).length;
+  clipUrls(surah, first, last, voices).filter((urls) => urls.every((url) => saved.has(url))).length;
 
 /** Roughly, from the length of the recitations: 192 and 128 kbit/s. The
  * Muallim files end with a pause of about 3 s after the last word. */
-export function estimateBytes(timings: Timings, first: number, last: number): number {
+export function estimateBytes(timings: Timings, first: number, last: number, voices: Voice[]): number {
   let bytes = 0;
   for (let i = first - 1; i < last; i++) {
-    bytes += (timings.abdul_basit[i]?.at(-1) ?? 0) * 24.5;
-    bytes += ((timings.husary[i]?.at(-1) ?? 0) + 3000) * 16;
+    if (voices.includes("abdul_basit")) bytes += (timings.abdul_basit[i]?.at(-1) ?? 0) * 24.5;
+    if (voices.includes("husary")) bytes += ((timings.husary[i]?.at(-1) ?? 0) + 3000) * 16;
   }
   return bytes;
 }

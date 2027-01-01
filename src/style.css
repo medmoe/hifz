@@ -538,6 +538,40 @@ dialog header {
 .field input[type="checkbox"]:checked {
   background: radial-gradient(circle at 42px, #fff 12px, transparent 13px) #2fb37c;
 }
+.choice {
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.choice label {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 0.5rem;
+  border-radius: 16px;
+  background: var(--edge);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.choice label:has(:checked) {
+  background: var(--gold);
+  color: var(--ink);
+}
+.choice label:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .stepper {
   display: flex;
   gap: 0.3rem;

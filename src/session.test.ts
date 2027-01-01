@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { ayatAhead } from "./player";
-import { firstStep, husaryGain, neighbour, nextStep, previousStep, stepForAyah, tidy, type Settings, type Step } from "./session";
+import { firstStep, husaryGain, neighbour, nextStep, previousStep, stepForAyah, tidy, voicesOf, type Settings, type Step } from "./session";
 
 const make = (part: Partial<Settings>) => tidy({ surah: 2, first: 1, count: 2, repeats: 2, ...part, each: part.each ?? 1 });
 
@@ -55,4 +55,11 @@ test("moving to another ayah skips repetitions and keeps the pass", () => {
 test("without a chosen number of ayat, the session goes to the end of the surah", () => {
   expect(tidy({ surah: 2 })).toMatchObject({ first: 1, count: 286 });
   expect(tidy({ surah: 2, first: 280 })).toMatchObject({ first: 280, count: 7 });
+});
+
+test("one reciter can be chosen, and older or damaged settings mean both", () => {
+  expect(voicesOf(tidy({ reciter: "husary" }))).toEqual(["husary"]);
+  expect(voicesOf(tidy({ reciter: "abdul_basit" }))).toEqual(["abdul_basit"]);
+  expect(voicesOf(tidy({}))).toEqual(["abdul_basit", "husary"]);
+  expect(tidy({ reciter: "someone" as never }).reciter).toBe("both");
 });

@@ -39,7 +39,9 @@ Android engines), `npm run dev` (this computer only).
   range and repeats of each ayah, and can change them at any time. Choosing a
   surah selects all its ayat.
 - Each ayah: Abdul Basit (Murattal), then Al-Husary Muallim, with Arabic text.
-- Al-Husary gets quieter each pass, silent on the last one.
+- Or one reciter only, chosen in "My session" (`reciter`, both by default). He
+  then keeps full volume on every pass. Only his recitations are downloaded.
+- With both, Al-Husary gets quieter each pass, silent on the last one.
 - Optional switches, off by default: cumulative mode (1, 1-2, 1-2-3) and a
   silent turn to recite alone.
 - An ayah is memorized when the user marks it ("I know it!") or recites it

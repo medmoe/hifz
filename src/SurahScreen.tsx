@@ -16,7 +16,7 @@ import {
 } from "./progress";
 import { loadText, type QuranText } from "./quran";
 import SessionDialog from "./SessionDialog";
-import { lastAyah, wholeSurah, type Settings } from "./session";
+import { lastAyah, VOICE_NAMES, wholeSurah, type Settings } from "./session";
 import { SURAHS } from "./surahs";
 
 interface Props {
@@ -184,6 +184,7 @@ export default function SurahScreen(props: Props) {
               {settings.each > 1 && `, each ayah ${settings.each} times`}
               {settings.cumulative && ", cumulative"}
               {settings.silentTurn && ", with my turn"}
+              {settings.reciter !== "both" && `, ${VOICE_NAMES[settings.reciter]} only`}
             </small>
           </span>
           <span className="change">Change</span>

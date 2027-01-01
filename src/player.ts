@@ -9,6 +9,7 @@ import {
   samePass,
   sameStep,
   stepForAyah,
+  voicesOf,
   type Settings,
   type Step,
 } from "./session";
@@ -94,7 +95,8 @@ export class Player {
     this.stop();
   }
 
-  /** A new range starts over; other changes apply from the next pass. */
+  /** A new range starts over, and a new reciter takes over at the same ayah.
+   * Other changes apply from the next pass. */
   update(settings: Settings) {
     const old = this.settings;
     this.settings = settings;
@@ -110,6 +112,8 @@ export class Player {
         this.set({ status: "loading" });
         this.timer = window.setTimeout(() => void this.playFrom(firstStep(settings)), SETTLE_MS);
       }
+    } else if (old.reciter !== settings.reciter) {
+      this.changeReciter();
     } else if (this.track) {
       const last = this.track.segments.at(-1)!.step;
       if (last.rep === old.each) last.rep = settings.each; // this ayah is done
@@ -117,29 +121,50 @@ export class Player {
     }
   }
 
+  private changeReciter() {
+    const { status, segment, passes } = this.state;
+    if (status !== "playing" && status !== "loading" && status !== "paused") return;
+    const at =
+      (status === "loading" ? this.resumeAt : segment?.step) ?? firstStep(this.settings);
+    this.stop();
+    this.resumeAt = at;
+    if (status === "paused") {
+      // Stays paused on this ayah; the new track is made when play is pressed.
+      this.set({ status, segment, passes });
+    } else {
+      this.set({ status: "loading" });
+      this.timer = window.setTimeout(() => void this.playFrom(at), SETTLE_MS);
+    }
+  }
+
   /** Call from a tap: browsers only allow sound to begin that way. */
   toggle() {
     const { status } = this.state;
     if (status === "playing") this.audio.pause();
-    else if (status === "paused") this.resume();
+    else if (status === "paused" && this.track) this.resume();
     else if (status === "loading") this.stop();
     else {
       this.unlock();
-      void this.playFrom((status === "error" && this.resumeAt) || firstStep(this.settings));
+      void this.playFrom(this.resumeAt ?? firstStep(this.settings));
     }
   }
 
   jump(direction: 1 | -1) {
-    const now = this.state.segment?.step;
-    if (!now || !this.track) return;
+    const now = this.currentStep();
+    if (!now) return;
     const target = neighbour(this.settings, now, direction) ?? (direction < 0 ? now : null);
     if (target) this.goTo({ ...target });
   }
 
   /** Recites this ayah of the range now, going on from there. */
   playAyah(ayah: number) {
-    const now = this.track && this.state.segment?.step;
-    this.goTo(stepForAyah(ayah, now || firstStep(this.settings)));
+    this.goTo(stepForAyah(ayah, this.currentStep() ?? firstStep(this.settings)));
+  }
+
+  /** What is being played. Paused, there may be no track (see changeReciter). */
+  private currentStep(): Step | null {
+    const known = this.track || this.state.status === "paused";
+    return (known && this.state.segment?.step) || null;
   }
 
   pause() {
@@ -241,16 +266,20 @@ export class Player {
   /** The track from this step to the end of its pass, or to the length limit. */
   private async build(from: Step): Promise<Track> {
     const { settings, clips } = this;
-    clips.want(settings.surah, ayatAhead(settings, from));
+    const voices = voicesOf(settings);
+    clips.want(settings.surah, ayatAhead(settings, from), voices);
     const parts: Part[] = [];
     let length = 0;
     let step: Step | null = from;
     while (step && samePass(step, from) && length < MAX_TRACK) {
-      const [abdulBasit, husary]: Int16Array[] = await Promise.all([
-        clips.get("abdul_basit", settings.surah, step.ayah),
-        clips.get("husary", settings.surah, step.ayah),
-      ]);
-      const part: Part = { step, abdulBasit, husary };
+      const { ayah }: Step = step;
+      const recitations = await Promise.all(
+        voices.map(async (voice) => ({
+          voice,
+          samples: await clips.get(voice, settings.surah, ayah),
+        })),
+      );
+      const part: Part = { step, recitations };
       parts.push(part);
       length += partLength(part, settings);
       step = nextStep(settings, step);

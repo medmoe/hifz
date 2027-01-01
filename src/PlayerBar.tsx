@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import type { Player, PlayerState } from "./player";
+import { VOICE_NAMES } from "./session";
 
 function statusLine({ status, segment, passes, error }: PlayerState): [string, string] {
   if (status === "error") return ["Playback stopped", error];
@@ -7,11 +8,7 @@ function statusLine({ status, segment, passes, error }: PlayerState): [string, s
   if (status === "idle") return ["Ready", "Press play to listen"];
   if (!segment || status === "loading") return ["Loading the recitation…", ""];
   const { step, kind, gain } = segment;
-  const voice = {
-    abdul_basit: "Abdul Basit",
-    husary: gain ? "Al-Husary" : "Your turn: recite alone",
-    turn: "Your turn: recite alone",
-  }[kind];
+  const voice = kind === "turn" || !gain ? "Your turn: recite alone" : VOICE_NAMES[kind];
   return [`Ayah ${step.ayah} · ${voice}`, `Pass ${step.pass} of ${passes}`];
 }
 

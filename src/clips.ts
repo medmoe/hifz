@@ -1,6 +1,7 @@
 // Fetches and decodes recitations, keeping only what is needed soon.
 import { library } from "./library";
-import { clipUrl, decode, SAMPLE_RATE, VOICES, type Voice } from "./track";
+import type { Voice } from "./session";
+import { clipUrl, decode, SAMPLE_RATE } from "./track";
 
 const MAX_DECODED = 10 * 60 * SAMPLE_RATE; // samples, about 40 MB
 
@@ -9,8 +10,8 @@ export class Clips {
   private decoded = new Map<string, Int16Array>(); // least recently used first
 
   /** Starts fetching these ayat and forgets all other files. */
-  want(surah: number, ayat: number[]) {
-    const urls = new Set(ayat.flatMap((ayah) => VOICES.map((v) => clipUrl(v, surah, ayah))));
+  want(surah: number, ayat: number[], voices: Voice[]) {
+    const urls = new Set(ayat.flatMap((ayah) => voices.map((v) => clipUrl(v, surah, ayah))));
     for (const url of this.files.keys()) if (!urls.has(url)) this.files.delete(url);
     // A failure is reported when the ayah is about to be played.
     for (const url of urls) this.file(url).catch(() => {});

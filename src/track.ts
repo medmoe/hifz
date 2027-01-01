@@ -2,12 +2,9 @@
 // what keeps the sound going on a locked iPhone. The Al-Husary fade is written
 // into the samples because iPhone web pages cannot change the volume of an
 // audio element.
-import { husaryGain, type Settings, type Step } from "./session";
+import { husaryGain, type Settings, type Step, type Voice } from "./session";
 
 export const SAMPLE_RATE = 32000;
-
-export type Voice = "abdul_basit" | "husary";
-export const VOICES: Voice[] = ["abdul_basit", "husary"];
 
 const FOLDERS: Record<Voice, string> = {
   abdul_basit: "Abdul_Basit_Murattal_192kbps",
@@ -16,12 +13,15 @@ const FOLDERS: Record<Voice, string> = {
 
 // Abdul Basit's files stop right at the last word; the Muallim files already
 // end with a long pause.
-const PAUSE = Math.round(0.5 * SAMPLE_RATE);
+const PAUSE: Record<Voice, number> = { abdul_basit: Math.round(0.5 * SAMPLE_RATE), husary: 0 };
+
+// How long a turn to recite alone is, compared with the recording. About half
+// of a Muallim file is silence.
+const TURN: Record<Voice, number> = { abdul_basit: 1.2, husary: 0.6 };
 
 export interface Part {
   step: Step;
-  abdulBasit: Int16Array;
-  husary: Int16Array;
+  recitations: { voice: Voice; samples: Int16Array }[]; // in the order they are heard
 }
 
 export interface Segment {
@@ -42,8 +42,9 @@ export function clipUrl(voice: Voice, surah: number, ayah: number): string {
   return `https://everyayah.com/data/${FOLDERS[voice]}/${pad(surah)}${pad(ayah)}.mp3`;
 }
 
-/** A little longer than Abdul Basit takes, after the knock. */
-const turnLength = (part: Part) => Math.round(part.abdulBasit.length * 1.2) + (1 + KNOCK_SECONDS) * SAMPLE_RATE;
+/** A little longer than the first reciter takes, after the knock. */
+const turnLength = ({ recitations: [{ voice, samples }] }: Part) =>
+  Math.round(samples.length * TURN[voice]) + (1 + KNOCK_SECONDS) * SAMPLE_RATE;
 
 const KNOCK_SECONDS = 0.6;
 
@@ -65,7 +66,7 @@ export const knock = (): Int16Array => {
 
 export function partLength(part: Part, settings: Settings): number {
   const turn = settings.silentTurn ? turnLength(part) : 0;
-  return part.abdulBasit.length + PAUSE + part.husary.length + turn;
+  return part.recitations.reduce((sum, r) => sum + r.samples.length + PAUSE[r.voice], turn);
 }
 
 export function buildTrack(parts: Part[], settings: Settings): Track {
@@ -78,16 +79,16 @@ export function buildTrack(parts: Part[], settings: Settings): Track {
   const signal = knock();
   let at = 0;
   for (const part of parts) {
-    const { step } = part;
-    segments.push({ step, kind: "abdul_basit", gain: 1, start: at / SAMPLE_RATE });
-    out.set(part.abdulBasit, at);
-    at += part.abdulBasit.length + PAUSE;
-
-    const gain = husaryGain(step.pass, settings.repeats);
-    segments.push({ step, kind: "husary", gain, start: at / SAMPLE_RATE });
-    for (let i = 0; i < part.husary.length; i++) out[at + i] = part.husary[i] * gain;
-    if (!gain) out.set(signal.subarray(0, part.husary.length), at);
-    at += part.husary.length;
+    const { step, recitations } = part;
+    let gain = 1;
+    for (const { voice, samples } of recitations) {
+      const fades = voice === "husary" && recitations.length > 1;
+      gain = fades ? husaryGain(step.pass, settings.repeats) : 1;
+      segments.push({ step, kind: voice, gain, start: at / SAMPLE_RATE });
+      for (let i = 0; i < samples.length; i++) out[at + i] = samples[i] * gain;
+      if (!gain) out.set(signal.subarray(0, samples.length), at);
+      at += samples.length + PAUSE[voice];
+    }
 
     if (settings.silentTurn) {
       segments.push({ step, kind: "turn", gain: 0, start: at / SAMPLE_RATE });

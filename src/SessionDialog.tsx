@@ -1,6 +1,6 @@
 import Dialog from "./Dialog";
 import NumberField from "./NumberField";
-import { MAX_REPEATS, type Settings } from "./session";
+import { MAX_REPEATS, VOICE_NAMES, VOICES, type Settings } from "./session";
 import { SURAHS } from "./surahs";
 
 interface Props {
@@ -14,6 +14,25 @@ export default function SessionDialog({ settings, active, onChange, onClose }: P
   const { ayat } = SURAHS[settings.surah - 1];
   return (
     <Dialog title="My session" onClose={onClose}>
+      <fieldset className="choice">
+        <legend>Reciter</legend>
+        {(["both", ...VOICES] as const).map((reciter) => (
+          <label key={reciter}>
+            <input
+              type="radio"
+              name="reciter"
+              checked={settings.reciter === reciter}
+              onChange={() => onChange({ reciter })}
+            />
+            {reciter === "both" ? "Both" : VOICE_NAMES[reciter]}
+          </label>
+        ))}
+      </fieldset>
+      {settings.reciter === "both" && settings.repeats > 1 && (
+        <p className="hint">
+          Al-Husary gets quieter each time, and the last time you recite in his place.
+        </p>
+      )}
       <NumberField
         label="First ayah"
         value={settings.first}
@@ -62,7 +81,7 @@ export default function SessionDialog({ settings, active, onChange, onClose }: P
       </label>
       {active && (
         <p className="hint">
-          New ayat or cumulative mode start over. Other changes begin with the next pass.
+          New ayat or cumulative mode start over. A new reciter takes over at once. Other changes begin with the next pass.
         </p>
       )}
     </Dialog>
